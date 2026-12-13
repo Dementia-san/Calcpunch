@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>計算機・刷卡</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="pwa.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="計算機">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff">
+</head>
+<body>
+<header>
+  <nav class="tabs">
+    <button data-page="0" class="on">計算機</button>
+    <button data-page="1">刷卡計算</button>
+    <button data-page="2">日期計算</button>
+    <button data-page="3">倒數日</button>
+  </nav>
+</header>
+
+<main id="pager">
+  <section class="page" id="calcPage">
+    <div id="rows"></div>
+    <div id="tools">
+      <button data-act="trash" aria-label="清除全部"><svg viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 10.5v6M14 10.5v6"/></svg></button>
+      <button data-act="clearRow" aria-label="刪除這一筆"><svg viewBox="0 0 24 24"><path d="M12 6l-6 6 6 6M19 6l-6 6 6 6"/></svg></button>
+      <button data-act="back" aria-label="刪除前一次輸入"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <button data-act="decimals" id="decBtn" aria-label="小數點">小數點</button>
+      <button data-act="history" aria-label="歷史紀錄"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5h4"/></svg></button>
+      <button data-key="√" aria-label="開根號"><span class="math">√<i>x</i></span></button>
+      <button data-key="²" aria-label="平方"><span class="math">x²</span></button>
+      <button data-key="()" aria-label="括號"><span class="math">( )</span></button>
+    </div>
+    <div id="pad">
+      <button data-key="7">7</button><button data-key="8">8</button><button data-key="9">9</button><button data-key="÷" class="op">÷</button>
+      <button data-key="4">4</button><button data-key="5">5</button><button data-key="6">6</button><button data-key="×" class="op">×</button>
+      <button data-key="1">1</button><button data-key="2">2</button><button data-key="3">3</button><button data-key="-" class="op">−</button>
+      <button data-key="0">0</button><button data-key=".">.</button><button data-key="%">%</button><button data-key="+" class="op">+</button>
+    </div>
+  </section>
+
+  <section class="page" id="punchPage"></section>
+
+  <section class="page" id="datePage"></section>
+
+  <section class="page" id="eventsPage"></section>
+</main>
+
+<div id="overlay" hidden></div>
+<div id="shade" hidden></div>
+<div id="sheet" class="panel" hidden></div>
+<div id="dialog" hidden><div><p id="dialogText"></p><small id="dialogHint"></small><nav><button id="dialogCancel">取消</button><button id="dialogOk">確定</button></nav></div></div>
+<div id="toast" hidden></div>
+
+<script src="calc.js"></script>
+<script src="punch.js"></script>
+<script src="date.js"></script>
+<script src="lunar.js"></script>
+<script src="events.js"></script>
+<script src="ui.js"></script>
+<script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
+</body>
+</html>

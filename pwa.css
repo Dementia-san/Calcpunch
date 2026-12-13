@@ -1,0 +1,4 @@
+/* 僅 PWA 使用：iPhone 安全區域、不要長按選單與輸入時自動放大 */
+html{-webkit-touch-callout:none;-webkit-text-size-adjust:100%}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+input,textarea{font-size:16px}
