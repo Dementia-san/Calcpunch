@@ -1,0 +1,2 @@
+把整個資料夾內容放到任一 HTTPS 網站（例如 GitHub Pages、Cloudflare Pages、Netlify），
+用 iPhone 的 Safari 開啟網址 → 分享 → 加入主畫面。之後可離線使用。

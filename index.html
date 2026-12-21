@@ -1,0 +1,1690 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>計算機・刷卡</title>
+<style>:root{--ink:#18181b;--mid:#71717a;--line:#e4e4e7;--soft:#f4f4f5;--press:#d4d4d8;--blue:#0a72c4;--red:#d93025}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{height:100%;overflow:hidden;background:#fff;color:var(--ink);font-family:Roboto,"Noto Sans CJK TC","Noto Sans TC",sans-serif}
+body{display:flex;flex-direction:column}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}
+[hidden]{display:none!important}
+
+header{padding:8px 12px 6px;flex:none}
+.tabs{display:flex;max-width:400px;margin:0 auto;background:var(--soft);border-radius:10px;padding:3px}
+.tabs button{flex:1;white-space:nowrap;height:32px;border-radius:8px;font-size:14px;color:var(--mid)}
+.tabs button.on{background:var(--ink);color:#fff;font-weight:600}
+
+#pager{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior:contain;scrollbar-width:none}
+#pager::-webkit-scrollbar,.page::-webkit-scrollbar,.wheel::-webkit-scrollbar{display:none}
+.page{flex:0 0 100%;width:100%;height:100%;scroll-snap-align:start;scroll-snap-stop:always;padding:0 10px 10px}
+
+/* 計算機 */
+#calcPage{display:flex;flex-direction:column}
+#rows{flex:1;min-height:0;display:flex;flex-direction:column}
+.row{flex:1;min-height:0;position:relative;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;padding:0 10px 0 36px;border-bottom:1px solid var(--line);overflow:hidden}
+.row.active{background:#fafafa}
+.expr{align-self:stretch;flex:none;font-size:22px;line-height:1.3;height:1.3em;text-align:right;white-space:nowrap;scrollbar-width:none;padding-right:1px}
+.expr.long{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain}
+.expr::-webkit-scrollbar{display:none}
+.tk{display:inline-block;padding:0 .5px}
+.caret{display:inline-block;width:2px;height:1.05em;margin:0 -1px;vertical-align:-.15em;position:relative;background:var(--ink);animation:blink 1.1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.answer{align-self:stretch;flex:none;display:flex;justify-content:flex-end;align-items:center;min-width:0}
+.res{max-width:100%;height:1.25em;line-height:1.25;white-space:nowrap;overflow:hidden;color:var(--blue)}
+.res.neg{color:var(--red)}
+.res.err{color:var(--mid)}
+.eq{position:absolute;left:12px}
+
+#tools{flex:none;display:grid;grid-template-columns:repeat(4,1fr);gap:2px 4px;padding:4px 0}
+#tools button{height:clamp(32px,4.8vh,42px);border-radius:8px;display:flex;align-items:center;justify-content:center}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.math{font-size:21px;font-weight:600}
+.math i{font-family:serif}
+#pad{flex:none;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+#pad button{height:clamp(40px,7vh,60px);background:var(--soft);border-radius:8px;font-size:24px}
+#pad button.op{background:#e9e9ec;font-size:28px}
+#pad button:active,#tools button:active{background:var(--press)}
+
+/* 刷卡計算 */
+#punchPage{overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.card{flex:1 0 auto;border:1px solid var(--line);border-radius:14px;padding:10px 8px 8px;display:flex;flex-direction:column;justify-content:space-evenly}
+.card h2{font-size:16px;text-align:center;padding-bottom:4px}
+.field{display:grid;grid-template-columns:6.2em 1fr auto;align-items:center;column-gap:6px;min-height:46px;font-size:clamp(12px,3.7vw,15px)}
+.field>label{text-align:right;color:#3f3f46;white-space:nowrap}
+.inputs{display:flex;align-items:center;gap:2px;white-space:nowrap;min-width:0}
+.box{width:clamp(30px,9.8vw,46px);height:36px;border-radius:7px;background:var(--soft);font-size:17px;font-variant-numeric:tabular-nums;flex:none}
+.box.empty{color:#a1a1aa}
+.box:active,.box.editing{background:var(--ink);color:#fff}
+.sep{padding:0 1px;color:var(--mid)}
+.keep{display:flex;align-items:center;gap:3px;height:40px;padding-left:2px;font-size:13px;color:var(--mid);white-space:nowrap}
+.keep input{appearance:none;width:17px;height:17px;border:1.5px solid #a1a1aa;border-radius:4px;display:grid;place-content:center}
+.keep input:checked{background:var(--ink);border-color:var(--ink)}
+.keep input:checked::after{content:"";width:4px;height:9px;border:solid #fff;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+.result{border-top:1px solid var(--line);margin-top:6px;padding-top:6px;min-height:58px}
+.result>label{font-weight:700}
+.result output{grid-column:2/4;font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.result output small{display:block;font-size:12px;font-weight:400;color:var(--mid)}
+.result output.word{font-size:21px}
+
+/* 日期計算（沿用刷卡頁的卡片與灰色欄位） */
+#datePage{overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.dcard{flex:none;justify-content:flex-start;gap:10px;padding-bottom:14px}
+.dcard h2{padding-bottom:0}
+.dgrid{display:grid;grid-template-columns:1.35fr repeat(5,1fr) 1.2fr;gap:4px}
+.cell{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
+.cell>span{font-size:12px;color:var(--mid)}
+.cell .box{width:100%;height:38px}
+.cell .box.long{font-size:12px}
+.now{grid-column:7;border:1.5px solid var(--ink);border-radius:8px;font-size:14px;font-weight:600;white-space:nowrap}
+.now:active{background:var(--ink);color:#fff}
+.when{text-align:center;font-size:15px;font-variant-numeric:tabular-nums}
+.toggle{width:140px;margin:0}
+.answerline{display:block;text-align:center;font-size:clamp(15px,4.6vw,19px);font-weight:700;color:var(--blue);font-variant-numeric:tabular-nums}
+.note{text-align:center;font-size:12px;color:var(--mid);margin-top:-6px}
+.totals{list-style:none;border-top:1px solid var(--line);padding-top:8px;font-size:clamp(12px,3.6vw,14px);line-height:1.9;font-variant-numeric:tabular-nums}
+.totals li{padding-left:1.1em;text-indent:-1.1em;-webkit-user-select:none}
+.totals li::before{content:"= "}
+.numpad{padding:8px 16px 16px}
+.numpad output{display:block;text-align:center;font-size:32px;font-weight:700;line-height:52px}
+.numpad output.old{color:#a1a1aa}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.keys button{height:clamp(40px,6.5vh,54px);background:var(--soft);border-radius:8px;font-size:22px}
+.keys button:active{background:var(--press)}
+
+/* 倒數日 */
+#eventsPage{overflow-y:auto;display:flex;flex-direction:column}
+.evbar{position:sticky;top:0;z-index:1;background:#fff;flex:none;display:flex;justify-content:space-between;align-items:center;height:42px}
+.textbtn{height:40px;padding:0 6px;font-size:16px;font-weight:600}
+.textbtn:disabled{opacity:.3}
+.textbtn.danger{color:var(--red)}
+.evlist{display:flex;flex-direction:column;gap:10px;padding-bottom:10px}
+.evlist .none{white-space:pre-line;line-height:1.8}
+.event{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.event:active{background:var(--soft)}
+.event.picked{border-color:var(--ink);background:#fafafa}
+.event.future{color:var(--blue)}
+.event.today{color:var(--red)}
+.event.past{color:var(--ink)}
+.evleft{flex:1;min-width:0}
+.evname{display:block;font-size:17px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.evdate{display:block;font-size:13px;margin-top:3px}
+.evright{flex:none;max-width:48%;text-align:right}
+.evtop{display:flex;align-items:baseline;justify-content:flex-end;gap:5px;white-space:nowrap}
+.evlabel,.evunit{font-size:13px}
+.evnum{font-size:28px;font-weight:500;line-height:1.1;font-variant-numeric:tabular-nums}
+.evsub{font-size:12px;margin-top:2px;white-space:nowrap}
+.tick{flex:none;width:22px;height:22px;border:1.5px solid #a1a1aa;border-radius:50%;display:grid;place-items:center}
+.picked .tick{background:var(--ink);border-color:var(--ink)}
+.picked .tick::after{content:"";width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+
+/* 新增、完整頁面（全螢幕） */
+#overlay{position:fixed;inset:0;z-index:8;background:#fff;display:flex;flex-direction:column}
+.obar{flex:none;display:flex;justify-content:space-between;align-items:center;padding:6px 14px 0 20px;min-height:46px}
+.obar h2{font-size:17px}
+.oclose{display:flex;align-items:center;gap:2px;height:40px;padding:0 4px;font-size:16px;font-weight:600}
+.oclose svg{width:20px;height:20px}
+.obody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 10px 14px;display:flex;flex-direction:column;gap:10px}
+input,textarea{-webkit-user-select:text;user-select:text}
+.efield{display:grid;grid-template-columns:5.6em 1fr;align-items:center;column-gap:8px;font-size:15px}
+.efield>label{text-align:right;color:#3f3f46}
+.efield.grow{flex:1;min-height:180px;align-items:stretch}
+.efield.grow>label{padding-top:10px}
+.einput{display:block;width:100%;min-height:42px;background:var(--soft);border:0;border-radius:9px;padding:0 12px;font:inherit;font-size:16px;text-align:left;color:var(--ink)}
+.einput.empty{color:#a1a1aa}
+.einput.bold{font-weight:600;font-size:18px}
+.einput.editing{background:var(--ink);color:#fff}
+.enote{display:block;width:100%;height:100%;min-height:150px;resize:none;background:var(--soft);border:0;border-radius:10px;padding:10px 12px;font:inherit;font-size:16px;line-height:1.5;color:var(--ink)}
+.ehint{margin:-4px 0 0 calc(5.6em + 8px);font-size:12px;color:var(--mid)}
+.einfo,.eprog{flex:none;justify-content:flex-start;gap:6px;padding:14px}
+.eprog{flex:1;min-height:340px}
+.etitle{font-size:21px;line-height:1.35;overflow-wrap:anywhere;padding-bottom:4px}
+.irow{display:grid;grid-template-columns:6em 1fr;align-items:center;min-height:34px;font-size:15px}
+.il{color:#3f3f46}
+.iv{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tip{text-align:center;color:#a1a1aa;font-size:12px;padding-top:4px}
+.psentence{text-align:center;font-size:16px;font-weight:600;padding:2px 0 8px;font-variant-numeric:tabular-nums}
+.pnote{text-align:center;font-size:12px;color:var(--mid)}
+.pbar{position:relative;height:26px;border:1.5px solid var(--ink);border-radius:7px;overflow:hidden;background:#fff;font-size:13px;font-weight:700}
+.pbar .fill{position:absolute;left:0;top:0;bottom:0;overflow:hidden;background:var(--blue)}
+.pbar.today .fill{background:var(--red)}
+.pbar.past .fill{background:var(--ink)}
+.pbar .lb{position:absolute;left:0;top:0;bottom:0;width:100%;display:flex;align-items:center;justify-content:center;color:var(--ink)}
+.pbar .fill .lb{width:calc(10000% / var(--p));color:#fff}
+.eprog hr{border:0;border-top:1px solid var(--line);margin:12px 0 8px}
+.plabel{font-weight:700;font-size:15px}
+.eprog .enote{flex:1}
+.wheelbox.triple{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px;margin:10px 16px 18px}
+.wheelbox.triple .wheel{height:100%}
+
+/* 共用：下方彈出面板、訊息框 */
+#shade{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:10;touch-action:none}
+.panel{position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;z-index:11;background:#fff;border-radius:18px 18px 0 0;display:flex;flex-direction:column;max-height:72%;animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(100%)}}
+.bar{flex:none;display:grid;grid-template-columns:88px 1fr 88px;align-items:center;height:54px;border-bottom:1px solid var(--line)}
+.bar h3{text-align:center;font-size:16px}
+.bar button{height:100%;font-size:15px;color:var(--mid)}
+.bar button.main{color:var(--ink);font-weight:700}
+.list{overflow-y:auto;overscroll-behavior:contain;min-height:200px;padding:0 16px 12px}
+.item{display:block;width:100%;text-align:right;padding:10px 4px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.item:active{background:var(--soft)}
+.item span{display:block;font-size:16px;color:var(--mid)}
+.item b{display:block;font-size:22px;font-weight:500;color:var(--blue)}
+.item b.neg{color:var(--red)}
+.bar button:disabled{opacity:.35}
+.tip{text-align:center;color:var(--mid);font-size:12px;padding-top:8px}
+.warn{color:var(--red);font-size:13px;font-weight:600;text-align:center;line-height:1.4;margin:3px 0}
+.none{text-align:center;color:var(--mid);padding:60px 0}
+.wheelbox{position:relative;height:220px;margin:10px 24px 18px}
+.wheelbox::before{content:"";position:absolute;left:0;right:0;top:88px;height:44px;background:var(--soft);border-radius:10px}
+.wheel{position:relative;height:100%;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;padding:88px 0;-webkit-mask-image:linear-gradient(transparent,#000 35%,#000 65%,transparent)}
+.wheel::after{content:"";display:block;height:88px;margin-bottom:-88px}
+.wheel button{display:block;width:100%;height:44px;scroll-snap-align:center;font-size:22px;color:var(--mid);font-variant-numeric:tabular-nums}
+.wheel button.sel{color:var(--ink);font-size:27px;font-weight:700}
+
+#dialog{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:32px}
+#dialog>div{background:#fff;border-radius:16px;width:100%;max-width:320px;text-align:center;padding-top:24px;overflow:hidden}
+#dialogText{font-size:17px;font-weight:600;padding:0 16px}
+#dialogHint{display:block;color:var(--mid);font-size:13px;padding:8px 16px 0}
+#dialog nav{display:flex;margin-top:20px;border-top:1px solid var(--line)}
+#dialog nav button{flex:1;height:50px;color:var(--mid)}
+#dialog nav button+button{border-left:1px solid var(--line)}
+#dialog nav #dialogOk{color:var(--ink);font-weight:700;border-left:1px solid var(--line)}
+#dialog nav [hidden]+#dialogOk{border-left:0}
+#toast{position:fixed;left:50%;top:60px;transform:translateX(-50%);z-index:30;background:rgba(24,24,27,.92);color:#fff;font-size:14px;padding:9px 16px;border-radius:20px;white-space:nowrap;pointer-events:none}
+
+/* 窄螢幕（寬 340 以下） */
+@media (max-width:340px){
+  #punchPage{padding:0 6px 8px}
+  .card{padding-left:4px;padding-right:4px}
+  .field{grid-template-columns:6.1em 1fr auto;column-gap:3px;font-size:11px}
+  .box{width:27px;font-size:15px}
+  .inputs{gap:1px}
+  .sep{padding:0}
+  .keep{font-size:11px;gap:2px;padding-left:0}
+  .keep input{width:15px;height:15px}
+  .tabs button{font-size:13px}
+  .evnum{font-size:24px}
+  .event{padding:10px 12px;gap:8px}
+  .evname{font-size:16px}
+  .dgrid{gap:3px}
+  .cell .box{width:100%;font-size:14px}
+  .now{font-size:12px}
+  .when{font-size:13px}
+}
+
+#decBtn{font-size:15px;font-weight:600;white-space:nowrap}
+#decCatch{position:fixed;inset:0;z-index:20}
+#decMenu{position:fixed;z-index:21;min-width:120px;padding:4px;background:#fff;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.22);display:flex;flex-direction:column}
+#decMenu button{height:40px;padding:0 14px;border-radius:8px;text-align:left;font-size:16px;color:var(--ink,#111)}
+#decMenu button.on{background:#111;color:#fff}
+</style>
+<style>/* 僅 PWA 使用：iPhone 安全區域、不要長按選單與輸入時自動放大 */
+html{-webkit-touch-callout:none;-webkit-text-size-adjust:100%}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+input,textarea{font-size:16px}
+header{display:flex;align-items:center;justify-content:center;gap:6px}
+.tabs{flex:1}
+.bk-open{flex:none;width:36px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--mid)}
+.bk-open svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bk-open:active{background:var(--press)}
+.bk-layer{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center}
+.bk-box{width:100%;max-width:480px;max-height:90%;overflow-y:auto;background:#fff;border-radius:16px 16px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom))}
+.bk-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:17px}
+.bk-x{padding:6px 4px;color:var(--mid);font-size:15px}
+.bk-box section{padding:10px 0;border-top:1px solid var(--line)}
+.bk-bar+section{border-top:0}
+.bk-box h3{font-size:15px;margin-bottom:4px}
+.bk-box p{font-size:13px;color:var(--mid);line-height:1.5;margin-bottom:8px}
+.bk-btn{display:block;width:100%;height:42px;margin:0 0 8px;border-radius:10px;background:var(--soft);font-size:15px;font-weight:600}
+.bk-btn.dark{background:var(--ink);color:#fff}
+.bk-btn.danger{background:var(--red);color:#fff}
+.bk-text{display:block;width:100%;height:84px;margin:0 0 8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;resize:none;-webkit-user-select:text;user-select:text}
+.bk-msg{min-height:1.2em;margin:0}
+.bk-msg.err{color:var(--red)}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="計算機">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff">
+</head>
+<body>
+<header>
+  <nav class="tabs">
+    <button data-page="0" class="on">計算機</button>
+    <button data-page="1">刷卡計算</button>
+    <button data-page="2">日期計算</button>
+    <button data-page="3">倒數日</button>
+  </nav>
+</header>
+
+<main id="pager">
+  <section class="page" id="calcPage">
+    <div id="rows"></div>
+    <div id="tools">
+      <button data-act="trash" aria-label="清除全部"><svg viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 10.5v6M14 10.5v6"/></svg></button>
+      <button data-act="clearRow" aria-label="刪除這一筆"><svg viewBox="0 0 24 24"><path d="M12 6l-6 6 6 6M19 6l-6 6 6 6"/></svg></button>
+      <button data-act="back" aria-label="刪除前一次輸入"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <button data-act="decimals" id="decBtn" aria-label="小數點">小數點</button>
+      <button data-act="history" aria-label="歷史紀錄"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5h4"/></svg></button>
+      <button data-key="√" aria-label="開根號"><span class="math">√<i>x</i></span></button>
+      <button data-key="²" aria-label="平方"><span class="math">x²</span></button>
+      <button data-key="()" aria-label="括號"><span class="math">( )</span></button>
+    </div>
+    <div id="pad">
+      <button data-key="7">7</button><button data-key="8">8</button><button data-key="9">9</button><button data-key="÷" class="op">÷</button>
+      <button data-key="4">4</button><button data-key="5">5</button><button data-key="6">6</button><button data-key="×" class="op">×</button>
+      <button data-key="1">1</button><button data-key="2">2</button><button data-key="3">3</button><button data-key="-" class="op">−</button>
+      <button data-key="0">0</button><button data-key=".">.</button><button data-key="%">%</button><button data-key="+" class="op">+</button>
+    </div>
+  </section>
+
+  <section class="page" id="punchPage"></section>
+
+  <section class="page" id="datePage"></section>
+
+  <section class="page" id="eventsPage"></section>
+</main>
+
+<div id="overlay" hidden></div>
+<div id="shade" hidden></div>
+<div id="sheet" class="panel" hidden></div>
+<div id="dialog" hidden><div><p id="dialogText"></p><small id="dialogHint"></small><nav><button id="dialogCancel">取消</button><button id="dialogOk">確定</button></nav></div></div>
+<div id="toast" hidden></div>
+
+<script>/* 計算引擎：以 BigInt 分數做精確四則運算（0.1+0.2=0.3、8974÷9×9=8974） */
+(function (root) {
+  'use strict';
+  const abs = x => x < 0n ? -x : x;
+  const gcd = (a, b) => { a = abs(a); b = abs(b); while (b) [a, b] = [b, a % b]; return a; };
+  const pow10 = k => 10n ** BigInt(k);
+  const LIMIT = pow10(100);
+  class CalcError extends Error {}
+
+  function rat(n, d = 1n, approx = false) {
+    if (d === 0n) throw new CalcError('無法除以零');
+    if (d < 0n) { n = -n; d = -d; }
+    const g = gcd(n, d) || 1n;
+    n /= g; d /= g;
+    if (abs(n) / d >= LIMIT) throw new CalcError('數值過大');
+    if (d.toString().length > 300) {            // 避免分數無限膨脹
+      const k = 150;
+      return rat(roundDiv(n * pow10(k), d), pow10(k), true);
+    }
+    return { n, d, approx };
+  }
+  const roundDiv = (n, d) => { const q = (abs(n) * 2n + d) / (2n * d); return n < 0n ? -q : q; };
+  const add = (a, b) => rat(a.n * b.d + b.n * a.d, a.d * b.d, a.approx || b.approx);
+  const neg = a => ({ n: -a.n, d: a.d, approx: a.approx });
+  const mul = (a, b) => rat(a.n * b.n, a.d * b.d, a.approx || b.approx);
+  const div = (a, b) => rat(a.n * b.d, a.d * clean(b).n, a.approx || b.approx);
+  /* 含根號的近似值，取到小數 30 位，讓 √2×√2−2 等於 0 */
+  function clean(a) {
+    if (!a.approx) return a;
+    return rat(roundDiv(a.n * pow10(30), a.d), pow10(30), true);
+  }
+
+  function isqrt(x) {
+    if (x < 2n) return x;
+    let r = 1n << BigInt((x.toString(2).length >> 1) + 1);
+    for (;;) { const next = (r + x / r) >> 1n; if (next >= r) return r; r = next; }
+  }
+  function sqrt(a) {
+    a = clean(a);
+    if (a.n < 0n) throw new CalcError('負數無法開根號');
+    const rn = isqrt(a.n), rd = isqrt(a.d);
+    if (rn * rn === a.n && rd * rd === a.d) return rat(rn, rd, a.approx);
+    const k = 40 + Math.ceil(a.d.toString().length / 2);
+    return rat(isqrt(a.n * pow10(2 * k) / a.d), pow10(k), true);
+  }
+
+  const isDigit = t => typeof t === 'string' && /^[0-9.]$/.test(t);
+  const isValue = t => typeof t === 'object' && t !== null;
+  const endsOperand = t => t !== undefined && (isValue(t) || isDigit(t) || t === ')' || t === '²' || t === '%');
+
+  /* 輸入到一半時，去掉尾端未完成的符號並自動補右括號 */
+  function complete(tokens) {
+    const a = tokens.slice();
+    while (a.length && !endsOperand(a[a.length - 1])) a.pop();
+    let open = 0;
+    for (const t of a) { if (t === '(') open++; else if (t === ')') open--; }
+    while (open-- > 0) a.push(')');
+    return a;
+  }
+
+  function parse(a) {
+    let i = 0;
+    const startsPrimary = t => isValue(t) || isDigit(t) || t === '(' || t === '√';
+    function expr() {
+      let v = term().v;
+      while (a[i] === '+' || a[i] === '-') {
+        const op = a[i++];
+        const r = term();
+        const rv = r.percent ? mul(v, r.v) : r.v;      // 200+10% = 220
+        v = add(v, op === '+' ? rv : neg(rv));
+      }
+      return v;
+    }
+    function term() {
+      let f = unary(), v = f.v, percent = f.percent;
+      for (;;) {
+        if (a[i] === '×') { i++; v = mul(v, unary().v); }
+        else if (a[i] === '÷') { i++; v = div(v, unary().v); }
+        else if (a[i] === '(' || a[i] === '√') v = mul(v, unary().v);
+        else if (startsPrimary(a[i])) throw new CalcError('請補上運算符號');   // 不默默相乘
+        else return { v, percent };
+        percent = false;
+      }
+    }
+    function unary() {
+      if (a[i] === '-') { i++; const u = unary(); return { v: neg(u.v), percent: u.percent }; }
+      let v = primary(), percent = false;
+      while (a[i] === '²' || a[i] === '%') {
+        if (a[i++] === '²') { v = mul(v, v); percent = false; }
+        else { v = mul(v, rat(1n, 100n)); percent = true; }
+      }
+      return { v, percent };
+    }
+    function primary() {
+      const t = a[i];
+      if (isValue(t)) { i++; return rat(BigInt(t.n), BigInt(t.d), !!t.a); }
+      if (isDigit(t)) {
+        let s = '';
+        while (isDigit(a[i])) s += a[i++];
+        const [int, frac = '', extra] = s.split('.');
+        if (extra !== undefined) throw new CalcError('小數點重複');
+        return rat(BigInt((int || '0') + frac), pow10(frac.length));
+      }
+      if (t === '(') { i++; const v = expr(); if (a[i++] !== ')') throw new CalcError('算式未完成'); return v; }
+      if (t === '√') { i++; return sqrt(primary()); }
+      throw new CalcError('算式未完成');
+    }
+    const v = expr();
+    if (i !== a.length) throw new CalcError('算式未完成');
+    return v;
+  }
+
+  /* 顯示：最多 10 位小數、千分位；過大或過小改用科學記號 */
+  function format(value, grouping = true) {
+    const v = clean(value);
+    if (v.n === 0n) return '0';
+    const sign = v.n < 0n ? '-' : '';
+    const n = abs(v.n), d = v.d;
+    const s = roundDiv(n * pow10(10), d);
+    const int = (s / pow10(10)).toString();
+    if (s === 0n || int.length > 15) {
+      let e = n.toString().length - d.toString().length;
+      const atLeast = k => k >= 0 ? n >= d * pow10(k) : n * pow10(-k) >= d;
+      if (!atLeast(e)) e--;
+      const shift = 9 - e;
+      let m = shift >= 0 ? roundDiv(n * pow10(shift), d) : roundDiv(n, d * pow10(-shift));
+      if (m >= pow10(10)) { m /= 10n; e++; }
+      const ms = m.toString();
+      const frac = ms.slice(1).replace(/0+$/, '');
+      return sign + ms[0] + (frac ? '.' + frac : '') + 'e' + e;
+    }
+    const frac = (s % pow10(10)).toString().padStart(10, '0').replace(/0+$/, '');
+    const head = grouping ? int.replace(/\B(?=(\d{3})+(?!\d))/g, ',') : int;
+    return sign + head + (frac ? '.' + frac : '');
+  }
+
+  /* 帶入結果時：能完整寫出的數字拆成一位一位（可逐字修改）；除不盡的保留整個數值以免失去精度 */
+  function toParts(v, token) {
+    const exact = !v.approx && (v.n * pow10(10)) % v.d === 0n && !token.t.includes('e');
+    if (!exact) return [token];
+    return token.t[0] === '-' ? ['(', ...token.t, ')'] : [...token.t];
+  }
+
+  /* 回傳 null（尚無結果）、{error} 或 {text, negative, token} */
+  function evaluate(tokens, dp) {
+    const a = complete(tokens);
+    if (!a.length) return null;
+    try {
+      let v = parse(a);
+      /* 指定小數位數：四捨五入（5 進位，負數取絕對值後進位），結果末尾的 0 一律不補 */
+      if (dp >= 1 && dp <= 4) v = rat(roundDiv(v.n * pow10(dp), v.d), pow10(dp), false);
+      const c = clean(v);
+      const token = { n: v.n.toString(), d: v.d.toString(), a: v.approx ? 1 : 0, t: format(v, false) };
+      return { text: format(v), negative: c.n < 0n, token, parts: toParts(v, token) };
+    } catch (e) {
+      if (e instanceof CalcError) return { error: e.message };
+      if (e instanceof RangeError) return { error: '算式過長' };
+      throw e;
+    }
+  }
+
+  /* ---- 按鍵輸入規則：回傳新的 tokens；不允許的輸入回傳 null ---- */
+  function currentNumber(a) { let i = a.length; while (i > 0 && isDigit(a[i - 1])) i--; return a.slice(i).join(''); }
+  /* 最後一個完整運算元的起點（給 √ 使用） */
+  function operandStart(a) {
+    let i = a.length - 1;
+    while (i >= 0 && (a[i] === '²' || a[i] === '%')) i--;
+    if (isValue(a[i])) { /* i */ }
+    else if (isDigit(a[i])) { while (i > 0 && isDigit(a[i - 1])) i--; }
+    else if (a[i] === ')') {
+      let depth = 0;
+      for (; i >= 0; i--) { if (a[i] === ')') depth++; else if (a[i] === '(' && --depth === 0) break; }
+    }
+    if (a[i - 1] === '√') i--;
+    return i;
+  }
+  function press(tokens, key) {
+    if (tokens.length >= 120) return null;
+    const a = tokens.slice(), last = a[a.length - 1];
+    if (/^[0-9]$/.test(key)) {
+      const num = currentNumber(a);
+      if (num.replace('.', '').length >= 20) return null;
+      if (num === '0') a.pop();
+      else if (!isDigit(last) && endsOperand(last)) a.push('×');
+      a.push(key);
+    } else if (key === '.') {
+      const num = currentNumber(a);
+      if (num.includes('.')) return null;
+      if (!num) { if (endsOperand(last)) a.push('×'); a.push('0'); }
+      a.push('.');
+    } else if ('+-×÷'.includes(key)) {
+      if (endsOperand(last)) a.push(key);
+      else if (key === '-' && (last === undefined || last === '(' || last === '×' || last === '÷' || last === '√')) a.push(key);
+      else if (last === '+' || last === '-' || last === '×' || last === '÷') {
+        while (a.length && '+-×÷'.includes(a[a.length - 1])) a.pop();
+        if (endsOperand(a[a.length - 1]) || key === '-') a.push(key); else return null;
+      } else return null;
+    } else if (key === '()') {
+      let open = 0;
+      for (const t of a) { if (t === '(') open++; else if (t === ')') open--; }
+      a.push(open > 0 && endsOperand(last) ? ')' : '(');
+    } else if (key === '%' || key === '²') {
+      if (!endsOperand(last)) return null;
+      a.push(key);
+    } else if (key === '√') {
+      if (endsOperand(last)) { const s = operandStart(a); a.splice(s, 0, '√', '('); a.push(')'); }
+      else a.push('√', '(');
+    } else return null;
+    return a;
+  }
+  const startsOperand = t => t !== undefined && (isValue(t) || isDigit(t) || t === '(' || t === '√');
+
+  /* 在游標位置輸入，回傳 {tokens, cursor}；不允許時回傳 null */
+  function edit(tokens, cursor, key) {
+    if (tokens.length >= 120) return null;
+    // 游標在數字中間時，√ x² % 套用到整個數字
+    if ((key === '√' || key === '²' || key === '%') && isDigit(tokens[cursor - 1])) while (isDigit(tokens[cursor])) cursor++;
+    const left = tokens.slice(0, cursor);
+    let right = tokens.slice(cursor), digits = 0;
+    for (let i = cursor; isDigit(tokens[i]); i++) {
+      if (key === '.' && tokens[i] === '.') return null;
+      if (tokens[i] !== '.') digits++;
+    }
+    if (/^[0-9]$/.test(key) && digits + currentNumber(left).replace('.', '').length >= 20) return null;
+    const out = key === '√' && !endsOperand(left[left.length - 1]) && startsOperand(right[0])
+      ? left.concat('√') : press(left, key);
+    if (!out) return null;
+    // 插在運算符號前面時，取代原本的符號
+    if (['+', '-', '×', '÷'].includes(key) &&
+        (['+', '×', '÷'].includes(right[0]) || (right[0] === '-' && (key === '+' || key === '-')))) right = right.slice(1);
+    const last = out[out.length - 1], next = right[0];
+    const glue = endsOperand(last) && (isValue(next) || (isDigit(next) && !isDigit(last)));
+    return { tokens: glue ? out.concat('×', right) : out.concat(right), cursor: out.length };
+  }
+  /* 刪除游標前一個輸入 */
+  function erase(tokens, cursor) {
+    if (cursor <= 0) return null;
+    let start = cursor - 1;
+    if (tokens[start] === '(' && tokens[start - 1] === '√') start--;
+    return { tokens: tokens.slice(0, start).concat(tokens.slice(cursor)), cursor: start };
+  }
+  /* 游標位置能不能放入另一筆的結果 */
+  function canTake(a, cursor) { return !endsOperand(a[cursor - 1]) && !startsOperand(a[cursor]); }
+  function insert(a, cursor, parts) {
+    return { tokens: a.slice(0, cursor).concat(parts, a.slice(cursor)), cursor: cursor + parts.length };
+  }
+  /* 有實際運算才記入歷史（單一數字不記） */
+  function isCalculation(a) { return a.some((t, i) => ['+', '×', '÷', '√', '²', '%'].includes(t) || (t === '-' && i > 0)); }
+  function label(t) { return isValue(t) ? (t.t[0] === '-' ? '(' + t.t + ')' : t.t) : t; }
+  function display(a) { return a.map(label).join(''); }
+
+  const api = { evaluate, edit, erase, canTake, insert, isCalculation, label, display };
+  if (typeof module !== 'undefined') module.exports = api; else root.Calc = api;
+})(this);
+</script>
+<script>/* 刷卡時間規則（時間一律用「從 00:00 起算的分鐘數」） */
+(function (root) {
+  'use strict';
+  const WORK = 8 * 60, NOON = 12 * 60, ONE = 13 * 60, LUNCH = ONE - NOON;
+
+  /* 從 start 開始工作 work 分鐘後的下班時間（跳過 12:00~13:00） */
+  function addWork(start, work) {
+    if (start >= NOON && start < ONE) start = ONE;
+    return start < NOON && start + work > NOON ? start + work + LUNCH : start + work;
+  }
+  /* 要在 end 下班、工作 work 分鐘，最晚的開始時間 */
+  function subWork(end, work) {
+    if (end > NOON && end <= ONE) end = NOON;
+    return end > ONE && end - work < ONE ? end - work - LUNCH : end - work;
+  }
+
+  /* from～to 之間的工作分鐘數（扣掉午休） */
+  function workBetween(from, to) {
+    return Math.max(0, to - from - Math.max(0, Math.min(to, ONE) - Math.max(from, NOON)));
+  }
+  /* 請假以 5 分鐘為單位無條件進位，最多一天 */
+  const leaveUnit = minutes => Math.min(WORK, Math.ceil(minutes / 5) * 5);
+
+  /* 下班刷卡計算機 */
+  function clockOut({ flexStart, flexEnd, clockIn, leave = 0 }) {
+    if (flexEnd < flexStart) return { invalid: true };
+    const work = WORK - leave;
+    if (work <= 0) return { fullLeave: true };
+    const normal = addWork(Math.max(clockIn, flexStart), work);   // 早到視為彈性起始時間
+    const latest = addWork(flexEnd, WORK);                        // 遲到不順延，最晚就是彈性迄＋工時
+    const result = { time: Math.min(normal, latest) };
+    const needed = leaveUnit(workBetween(flexEnd, clockIn));      // 遲到的時間要用請假補
+    if (needed > leave) result.shortage = needed;
+    return result;
+  }
+  /* 上班刷卡計算機：最晚幾點要刷上班卡 */
+  function clockIn({ flexStart, flexEnd, clockOut, leave = 0 }) {
+    if (flexEnd < flexStart) return { invalid: true };
+    const work = WORK - leave;
+    if (work <= 0) return { fullLeave: true };
+    const latest = leave > 0 ? addWork(flexEnd, leave) : flexEnd; // 上午請假可晚到的上限
+    const t = Math.min(subWork(clockOut, work), latest);
+    if (t < flexStart) {                                          // 最早刷卡也趕不上指定的下班時間
+      const needed = leaveUnit(WORK - workBetween(flexStart, clockOut));
+      return { tooEarly: true, earliest: addWork(flexStart, work), shortage: needed };
+    }
+    return { time: t };
+  }
+
+  const api = { clockOut, clockIn, addWork, subWork };
+  if (typeof module !== 'undefined') module.exports = api; else root.Punch = api;
+})(this);
+</script>
+<script>/* 日期計算（一律用 UTC 做曆法運算，不受時區與日光節約影響） */
+(function (root) {
+  'use strict';
+  function toMs({ y, mo, d, h, mi, s }) {
+    const t = new Date(0);
+    t.setUTCFullYear(y, mo - 1, d);          // Date.UTC 會把 0～99 年當成 19xx，所以不用
+    t.setUTCHours(h, mi, s, 0);
+    return t.getTime();
+  }
+  function fromMs(ms) {
+    const t = new Date(ms);
+    return { y: t.getUTCFullYear(), mo: t.getUTCMonth() + 1, d: t.getUTCDate(), h: t.getUTCHours(), mi: t.getUTCMinutes(), s: t.getUTCSeconds() };
+  }
+  function daysInMonth(y, mo) { return fromMs(toMs({ y, mo: mo + 1, d: 0, h: 0, mi: 0, s: 0 })).d; }
+  const inRange = y => y >= 1 && y <= 9999;
+
+  /* 加 n 個月；目標月份沒有這一天時取月底（1/31 加 1 個月 → 2/28） */
+  function addMonths(p, n) {
+    const total = p.y * 12 + p.mo - 1 + n, y = Math.floor(total / 12), mo = total - y * 12 + 1;
+    return inRange(y) ? Object.assign({}, p, { y, mo, d: Math.min(p.d, daysInMonth(y, mo)) }) : null;
+  }
+  /* 加減一段時間：先算年、月，再算天、時、分、秒。超出西元 1～9999 年回傳 null */
+  function shift(base, dur, sign) {
+    const p = addMonths(base, sign * (dur.y * 12 + dur.mo));
+    if (!p) return null;
+    const r = fromMs(toMs(p) + sign * (dur.d * 86400 + dur.h * 3600 + dur.mi * 60 + dur.s) * 1000);
+    return inRange(r.y) ? r : null;
+  }
+  /* 兩個時間的間隔（與順序無關，reversed 表示第二個比較早） */
+  function diff(first, second) {
+    const reversed = toMs(first) > toMs(second);
+    const a = reversed ? second : first, b = reversed ? first : second, end = toMs(b);
+    let months = (b.y - a.y) * 12 + b.mo - a.mo;
+    if (toMs(addMonths(a, months)) > end) months--;
+    const rest = (end - toMs(addMonths(a, months))) / 1000;
+    return {
+      reversed, total: (end - toMs(a)) / 1000,
+      y: Math.floor(months / 12), mo: months % 12,
+      d: Math.floor(rest / 86400), h: Math.floor(rest / 3600) % 24, mi: Math.floor(rest / 60) % 60, s: rest % 60
+    };
+  }
+
+  const pad = (v, n = 2) => String(v).padStart(n, '0');
+  const comma = v => String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  /* 最多 4 位小數並加千分位 */
+  function decimal(total, unit) {
+    const [int, frac] = (Math.round(total * 10000 / unit) / 10000).toFixed(4).split('.');
+    const f = frac.replace(/0+$/, '');
+    return comma(int) + (f ? '.' + f : '');
+  }
+  function breakdown(total) {
+    const days = Math.floor(total / 86400), hours = Math.floor(total / 3600), minutes = Math.floor(total / 60);
+    const h = hours % 24, mi = minutes % 60, s = total % 60;
+    return [
+      `${decimal(total, 365 * 86400)} 年（年以 365 天計算）`,
+      `${decimal(total, 30 * 86400)} 個月（月以 30 天計算）`,
+      `${decimal(total, 86400)} 天（${comma(days)} 天又 ${h} 小時 ${mi} 分 ${s} 秒）`,
+      `${decimal(total, 3600)} 小時（${comma(hours)} 小時 ${mi} 分 ${s} 秒）`,
+      `${decimal(total, 60)} 分鐘（${comma(minutes)} 分 ${s} 秒）`,
+      `${comma(total)} 秒鐘`
+    ];
+  }
+  /* 兩段時間相加或相減（年以 365 天、月以 30 天換算，與間隔頁的換算一致）；結果為負時 neg=true */
+  const DUR_SECONDS = { y: 365 * 86400, mo: 30 * 86400, d: 86400, h: 3600, mi: 60, s: 1 };
+  const durTotal = x => Object.keys(DUR_SECONDS).reduce((t, k) => t + (Number(x[k]) || 0) * DUR_SECONDS[k], 0);
+  function combine(a, b, sign) {
+    let t = durTotal(a) + sign * durTotal(b);
+    const neg = t < 0; t = Math.abs(t);
+    const out = { neg };
+    for (const k of ['y', 'mo', 'd', 'h', 'mi', 's']) { out[k] = Math.floor(t / DUR_SECONDS[k]); t -= out[k] * DUR_SECONDS[k]; }
+    return out;
+  }
+  const weekday = p => '星期' + '日一二三四五六'[new Date(toMs(p)).getUTCDay()];
+  const dateText = p => `${pad(p.y, 4)}-${pad(p.mo)}-${pad(p.d)}`;
+  const timeText = p => `${pad(p.h)}:${pad(p.mi)}:${pad(p.s)}`;
+
+  const api = { toMs, daysInMonth, shift, diff, breakdown, combine, weekday, dateText, timeText };
+  if (typeof module !== 'undefined') module.exports = api; else root.Dates = api;
+})(this);
+</script>
+<script>/* 農曆（1900～2099）：內建對照表，超出範圍時改用 WebView 內建的 Intl。
+   表格由 tools/make_lunar_table.py 產生。每年 [正月初一距 1/1 的天數, 閏月（0＝無）, 各月大小月位元（1＝30 天，依序含閏月）] */
+(function (root) {
+  'use strict';
+  const D = typeof module !== 'undefined' && module.exports ? require('./date.js') : root.Dates;
+  const FIRST = 1900, LAST = 2099;
+  const TABLE = [
+    [30,8,5842], [49,0,1874], [38,0,3749], [28,5,5706], [46,0,1611], [34,0,2715],
+    [24,4,5462], [43,0,1386], [32,0,2905], [21,2,5970], [40,0,1874], [29,6,6949],
+    [48,0,2853], [36,0,2635], [25,5,5291], [44,0,685], [33,0,1387], [22,2,2921],
+    [41,0,3497], [31,7,7570], [50,0,3730], [38,0,3365], [27,5,6733], [46,0,2646],
+    [35,0,694], [23,4,5557], [43,0,1748], [32,0,3753], [22,2,7826], [40,0,3730],
+    [29,6,3366], [47,0,1323], [36,0,2647], [25,5,4790], [44,0,2906], [34,0,1748],
+    [23,3,3785], [41,0,1865], [30,7,5779], [49,0,2707], [38,0,1323], [26,6,2651],
+    [45,0,2733], [35,0,1386], [24,4,6997], [43,0,2980], [32,0,2889], [21,2,6803],
+    [40,0,2709], [28,7,5421], [47,0,1334], [36,0,2733], [26,5,5546], [44,0,1458],
+    [33,0,3493], [23,3,7498], [42,0,3402], [30,8,2709], [48,0,2711], [38,0,1366],
+    [27,6,2741], [45,0,2773], [35,0,1746], [24,4,3749], [43,0,3749], [32,0,1610],
+    [20,3,3223], [39,0,2715], [29,7,5466], [47,0,1386], [36,0,2921], [26,5,5970],
+    [45,0,2898], [33,0,2853], [22,4,5707], [41,0,2635], [30,8,5291], [48,0,685],
+    [37,0,1389], [27,6,2921], [46,0,3497], [35,0,3474], [24,4,7461], [43,0,3365],
+    [32,10,6733], [50,0,2646], [39,0,694], [28,6,1461], [47,0,1749], [36,0,3753],
+    [26,5,7826], [45,0,3730], [34,0,3366], [22,3,2646], [40,0,2647], [30,8,5334],
+    [49,0,858], [37,0,1749], [27,5,5833], [46,0,1865], [35,0,1683], [23,4,5419],
+    [42,0,1323], [31,0,2651], [21,2,5466], [39,0,1386], [28,7,6997], [48,0,2980],
+    [37,0,2889], [25,5,6803], [44,0,2709], [33,0,1325], [22,4,2733], [40,0,2741],
+    [30,9,5546], [49,0,1490], [38,0,3493], [27,6,7498], [46,0,3402], [35,0,3221],
+    [24,4,5422], [42,0,1366], [31,0,2741], [21,2,5554], [40,0,1746], [28,6,3749],
+    [47,0,1829], [36,0,1611], [25,5,3223], [43,0,3243], [33,0,1370], [22,3,2774],
+    [41,0,2921], [30,11,5970], [49,0,2898], [38,0,2853], [27,6,6731], [45,0,2635],
+    [34,0,1195], [23,5,1371], [42,0,1453], [31,0,2922], [21,2,6994], [40,0,3474],
+    [29,7,7461], [47,0,3365], [36,0,2645], [25,5,5293], [44,0,1206], [32,0,1461],
+    [22,3,3498], [41,0,3785], [31,8,7826], [49,0,3730], [38,0,3366], [27,6,2646],
+    [45,0,2647], [34,0,1238], [23,4,1749], [42,0,1877], [32,0,1865], [20,3,3731],
+    [39,0,1683], [28,7,5419], [47,0,1323], [35,0,2651], [25,5,5466], [44,0,1386],
+    [33,0,2917], [22,4,5962], [41,0,2890], [30,8,6805], [49,0,2709], [37,0,1325],
+    [26,6,2733], [45,0,2741], [35,0,1450], [23,4,2981], [42,0,3493], [32,0,3402],
+    [21,3,7317], [39,0,3222], [28,7,6478], [47,0,1366], [36,0,2741], [25,5,5554],
+    [44,0,1746], [33,0,3749], [23,4,3658], [40,0,1675], [29,8,3223], [48,0,1195],
+    [37,0,1371], [26,6,2774], [45,0,2922], [35,0,1874], [24,4,5925], [42,0,2885],
+    [31,0,2699], [20,2,5275]
+  ];
+  const STEMS = '甲乙丙丁戊己庚辛壬癸', BRANCHES = '子丑寅卯辰巳午未申酉戌亥';
+  const MONTHS = ['正', '二', '三', '四', '五', '六', '七', '八', '九', '十', '冬', '臘'];
+  const DAYS = ['初一', '初二', '初三', '初四', '初五', '初六', '初七', '初八', '初九', '初十',
+    '十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八', '十九', '二十',
+    '廿一', '廿二', '廿三', '廿四', '廿五', '廿六', '廿七', '廿八', '廿九', '三十'];
+  const dayNumber = p => Math.round(D.toMs(p) / 86400000);
+  const name = (y, month, leap, day) => `${STEMS[(y - 4) % 10]}${BRANCHES[(y - 4) % 12]}年${leap ? '閏' : ''}${MONTHS[month - 1]}月${DAYS[day - 1]}`;
+
+  function fromTable(p) {
+    if (p.y < FIRST || p.y > LAST) return '';
+    const jan1 = y => dayNumber({ y, mo: 1, d: 1, h: 0, mi: 0, s: 0 }), dn = dayNumber(p);
+    let y = p.y;
+    if (dn < jan1(y) + TABLE[y - FIRST][0]) y--;                  // 春節之前還算前一個農曆年
+    if (y < FIRST) return '';
+    const [ny, leap, bits] = TABLE[y - FIRST], count = leap ? 13 : 12;
+    let offset = dn - jan1(y) - ny, idx = 0;
+    for (; idx < count; idx++) {
+      const len = (bits >> idx) & 1 ? 30 : 29;
+      if (offset < len) break;
+      offset -= len;
+    }
+    if (idx >= count) return '';
+    // 順序：1…閏月之前的月份、閏月（與原月同名）、其後的月份
+    const month = !leap || idx < leap ? idx + 1 : idx === leap ? leap : idx;
+    return name(y, month, !!leap && idx === leap, offset + 1);
+  }
+
+  let formatter = null;
+  try {
+    formatter = new Intl.DateTimeFormat('zh-TW-u-ca-chinese', { timeZone: 'UTC', year: 'numeric', month: 'long', day: 'numeric' });
+    if (formatter.resolvedOptions().calendar !== 'chinese') formatter = null;
+  } catch (e) { formatter = null; }
+  function fromIntl(p) {
+    if (!formatter) return '';
+    try {
+      const o = {};
+      formatter.formatToParts(new Date(D.toMs(p))).forEach(x => { o[x.type] = x.value; });
+      const n = parseInt(o.day, 10), day = n >= 1 && n <= 30 ? DAYS[n - 1] : o.day;
+      return o.yearName && o.month && day ? `${o.yearName}年${o.month}${day}` : '';
+    } catch (e) { return ''; }
+  }
+
+  const api = { format: p => fromTable(p) || fromIntl(p), fromTable, fromIntl };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Lunar = api;
+})(this);
+</script>
+<script>/* 倒數日：日期、民國、農曆、天數與進度條計算（日期字串一律為 YYYY-MM-DD） */
+(function (root) {
+  'use strict';
+  const D = typeof module !== 'undefined' && module.exports ? require('./date.js') : root.Dates;
+  const L = typeof module !== 'undefined' && module.exports ? require('./lunar.js') : root.Lunar;
+  const pad = (v, n = 2) => String(v).padStart(n, '0');
+
+  function parse(s) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || '');
+    if (!m) return null;
+    const p = { y: +m[1], mo: +m[2], d: +m[3], h: 0, mi: 0, s: 0 };
+    return p.y >= 1 && p.mo >= 1 && p.mo <= 12 && p.d >= 1 && p.d <= D.daysInMonth(p.y, p.mo) ? p : null;
+  }
+  const dayNumber = p => Math.round(D.toMs(p) / 86400000);
+  const weekday = p => '週' + '日一二三四五六'[new Date(D.toMs(p)).getUTCDay()];
+  const withWeek = s => { const p = parse(s); return p ? `${s} (${weekday(p)})` : ''; };
+  /* 民國：114-04-07；民國前：前1-12-31 */
+  const roc = p => (p.y >= 1912 ? String(p.y - 1911) : '前' + (1912 - p.y)) + `-${pad(p.mo)}-${pad(p.d)}`;
+
+  const lunar = p => L.format(p);
+
+  /* 事件與今天的關係：future / today / past，天數與「x年x個月x天」 */
+  function status(ev, today) {
+    const e = parse(ev.date), t = parse(today), n = dayNumber(e) - dayNumber(t);
+    const g = n >= 0 ? D.diff(t, e) : D.diff(e, t);
+    return { state: n > 0 ? 'future' : n === 0 ? 'today' : 'past', days: Math.abs(n), y: g.y, mo: g.mo, d: g.d };
+  }
+  /* 不足一個月時與「天」重複，不顯示；其餘省略為 0 的單位 */
+  const spanText = s => (!s.y && !s.mo) ? '' : (s.y ? s.y + '年' : '') + (s.mo ? s.mo + '個月' : '') + (s.d ? s.d + '天' : '');
+
+  /* 進度條：起始日到事件日；沒有起始日回傳 null，起始日晚於事件日回傳 {invalid} */
+  function progress(ev, today) {
+    const s = parse(ev.start), e = parse(ev.date), t = parse(today);
+    if (!s) return null;
+    const total = dayNumber(e) - dayNumber(s), done = dayNumber(t) - dayNumber(s);
+    if (total < 0) return { invalid: true };
+    const pct = dayNumber(t) >= dayNumber(e) ? 100 : done <= 0 || total <= 0 ? 0 : Math.floor(done * 100 / total);
+    return { pct, total, done: Math.max(0, done) };
+  }
+
+  /* 日期新的在上；同一天的以新增順序（新的在上） */
+  const sort = list => list.slice().sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : (b.created || 0) - (a.created || 0));
+
+  const api = { parse, weekday: p => weekday(p), withWeek, roc, lunar, status, spanText, progress, sort };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Events = api;
+})(this);
+</script>
+<script>(function () {
+  'use strict';
+  const $ = s => document.querySelector(s);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+
+  /* App 內用 Android SharedPreferences 儲存；在瀏覽器測試時退回 localStorage */
+  const store = {
+    get(key, fallback) {
+      try {
+        const s = window.NativeStore ? window.NativeStore.get(key) : localStorage.getItem(key);
+        return s ? JSON.parse(s) : fallback;
+      } catch (e) { return fallback; }
+    },
+    set(key, value) {
+      const s = JSON.stringify(value);
+      try { if (window.NativeStore) window.NativeStore.set(key, s); else localStorage.setItem(key, s); } catch (e) { /* 儲存失敗不影響使用 */ }
+    }
+  };
+
+  /* ---------- 共用元件 ---------- */
+  let toastTimer;
+  function toast(msg) {
+    $('#toast').textContent = msg; $('#toast').hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => $('#toast').hidden = true, 1600);
+  }
+  let onConfirm = null, openedAt = 0;
+  function dialog(text, hint, okText, fn) {
+    $('#dialogText').textContent = text; $('#dialogHint').textContent = hint;
+    $('#dialogOk').textContent = okText; $('#dialogCancel').hidden = !fn;
+    onConfirm = fn; openedAt = fn ? performance.now() : 0; $('#dialog').hidden = false;
+  }
+  const alertBox = (text, hint) => dialog(text, hint || '', '確定', null);
+  const confirmBox = (text, okText, fn) => dialog(text, '', okText, fn);
+  /* 長按放開的瞬間可能點到剛跳出的按鈕，開啟後短暫忽略 */
+  const tooSoon = () => performance.now() - openedAt < 350;
+  $('#dialogOk').onclick = () => { if (tooSoon()) return; $('#dialog').hidden = true; if (onConfirm) onConfirm(); };
+  $('#dialogCancel').onclick = () => { if (!tooSoon()) $('#dialog').hidden = true; };
+
+  /* 同一個元件支援點一下與長按 */
+  function pressable(node, onTap, onLong) {
+    let timer, long = false, x = 0, y = 0;
+    const cancel = () => clearTimeout(timer);
+    node.addEventListener('pointerdown', e => {
+      long = false; x = e.clientX; y = e.clientY; cancel();
+      timer = setTimeout(() => { long = true; onLong(); }, 450);
+    });
+    node.addEventListener('pointermove', e => { if (Math.hypot(e.clientX - x, e.clientY - y) > 10) cancel(); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => node.addEventListener(n, cancel));
+    node.addEventListener('click', e => { if (!long) onTap(e); });
+  }
+
+  let onSheetClose = null;
+  function openSheet(title, leftText, leftFn, rightText, rightFn, body) {
+    const bar = el('div', 'bar'), l = el('button', '', leftText), r = el('button', 'main', rightText);
+    l.onclick = leftFn || null; r.onclick = rightFn || null;
+    bar.append(l, el('h3', '', title), r);
+    $('#sheet').textContent = '';
+    $('#sheet').append(bar, body);
+    $('#shade').hidden = false; $('#sheet').hidden = false;
+  }
+  function closeSheet() {
+    $('#shade').hidden = true; $('#sheet').hidden = true;
+    if (onSheetClose) { onSheetClose(); onSheetClose = null; }
+  }
+  $('#shade').onclick = closeSheet;
+
+  /* Android 返回鍵：有彈出視窗時先關閉視窗 */
+  window.handleBack = () => {
+    if ($('#decMenu')) { closeDecimalMenu(); return true; }
+    if (!$('#dialog').hidden) { $('#dialog').hidden = true; return true; }
+    if (!$('#sheet').hidden) { closeSheet(); return true; }
+    if (!$('#overlay').hidden) { closeOverlay(); return true; }
+    return false;
+  };
+
+  /* ---------- 左右滑動 ---------- */
+  const pager = $('#pager'), tabs = [...document.querySelectorAll('.tabs button')];
+  let page = 0;
+  pager.addEventListener('scroll', () => {
+    page = Math.round(pager.scrollLeft / pager.clientWidth);
+    tabs.forEach((t, i) => t.classList.toggle('on', i === page));
+  }, { passive: true });
+  tabs.forEach((t, i) => t.onclick = () => pager.scrollTo({ left: i * pager.clientWidth, behavior: 'smooth' }));
+  window.addEventListener('resize', () => { pager.scrollLeft = page * pager.clientWidth; renderCalc(); });
+
+  /* ---------- 計算機 ---------- */
+  const ROWS = 5, HISTORY_MAX = 50, FULL = '請清除任一筆計算後再繼續', FULL_HINT = '點一下欄位選取該筆，再按 « 清除';
+  const makeRow = (tokens = [], saved = '', dp = 0) => ({ tokens, saved, dp, cursor: tokens.length, undo: null });
+  const kept = store.get('calc', null);
+  const rows = Array.from({ length: ROWS }, (_, i) => {
+    const k = kept && kept.rows[i];
+    return k ? makeRow(k.tokens, k.saved, k.dp || 0) : makeRow();
+  });
+  let active = kept ? kept.active : 0;
+  let history = store.get('history', []);
+
+  const isEmpty = i => rows[i].tokens.length === 0;
+  /* 優先找 after 之後的空白欄位，沒有再從頭找 */
+  const emptyRow = after => rows.map((_, k) => (after + k + 1) % ROWS).find(i => isEmpty(i));
+
+  function commit(i) {
+    const row = rows[i], key = JSON.stringify(row.tokens) + '|' + row.dp;
+    const r = Calc.evaluate(row.tokens, row.dp);
+    if (!r || r.error || !Calc.isCalculation(row.tokens) || key === row.saved) return;
+    row.saved = key;
+    history.unshift({ tokens: row.tokens.slice(), dp: row.dp, text: r.text, negative: r.negative });
+    history.length = Math.min(history.length, HISTORY_MAX);
+    store.set('history', history);
+  }
+  function select(i) {
+    if (i === active) return;
+    commit(active); rows[active].undo = null; active = i; rows[i].cursor = rows[i].tokens.length;
+  }
+  function apply(next) {
+    if (next) Object.assign(rows[active], next, { undo: null });
+  }
+  function clearRow(i) { commit(i); rows[i] = makeRow(); }
+
+  function type(key) {
+    const row = rows[active], before = { tokens: row.tokens, cursor: row.cursor };
+    const next = Calc.edit(row.tokens, row.cursor, key);
+    apply(next);
+    // √ 套用到前面的數字時，緊接著按 < 可整個撤銷
+    if (next && key === '√' && next.tokens.length === before.tokens.length + 3) row.undo = before;
+  }
+
+  const actions = {
+    trash() { rows.forEach((_, i) => clearRow(i)); active = 0; },
+    clearRow() { clearRow(active); },
+    back() {
+      const row = rows[active];
+      if (row.undo) apply(row.undo);
+      else if (row.tokens.length) apply(Calc.erase(row.tokens, row.cursor));
+      else if (active > 0 && !isEmpty(active - 1)) select(active - 1);   // 空白欄位按 < 可退回上一筆
+    },
+    decimals() { openDecimalMenu(); },
+    history: showHistory
+  };
+
+  /* 長按欄位：把該筆結果帶到目前（或下一個空白）欄位 */
+  function reuse(i) {
+    const r = Calc.evaluate(rows[i].tokens, rows[i].dp);
+    if (!r || r.error) { select(i); return; }
+    let target = active;
+    if (i === active || !Calc.canTake(rows[active].tokens, rows[active].cursor)) {
+      target = emptyRow(i);
+      if (target === undefined) {
+        if (i === active) alertBox(FULL, FULL_HINT); else toast('請先輸入運算符號');
+        return;
+      }
+    }
+    select(target);
+    apply(Calc.insert(rows[active].tokens, rows[active].cursor, r.parts));
+  }
+
+  /* 點一下欄位：選取該筆，游標移到點的位置 */
+  function placeCursor(i, e) {
+    const expr = rowNodes[i].expr, marks = [...expr.querySelectorAll('.tk')];
+    let cursor = rows[i].tokens.length;
+    if (e.clientY <= expr.getBoundingClientRect().bottom + 4) {       // 點在結果那一行則移到最後
+      let best = Infinity;
+      marks.forEach((m, k) => {
+        const box = m.getBoundingClientRect();
+        [[box.left, k], [box.right, k + 1]].forEach(([x, pos]) => {
+          const distance = Math.abs(e.clientX - x);
+          if (distance < best) { best = distance; cursor = pos; }
+        });
+      });
+    }
+    select(i);
+    rows[i].cursor = cursor; rows[i].undo = null;
+  }
+
+  function fit(node, max, min) {
+    let size = max;
+    node.style.fontSize = size + 'px';
+    while (node.scrollWidth > node.clientWidth && size > min) node.style.fontSize = --size + 'px';
+  }
+  const rowNodes = rows.map((_, i) => {
+    const node = el('div', 'row'), expr = el('div', 'expr'), wrap = el('div', 'answer'), line = el('div', 'res'), eq = el('span', 'eq', '=');
+    wrap.append(eq, line); node.append(expr, wrap); $('#rows').append(node);
+    pressable(node, e => { placeCursor(i, e); renderCalc(); }, () => { reuse(i); renderCalc(); });
+    return { node, expr, line, eq };
+  });
+  document.addEventListener('contextmenu', e => e.preventDefault());
+
+  function renderCalc() {
+    /* 字級依欄位高度調整，小螢幕也放得下 5 筆 */
+    const height = rowNodes[0].node.clientHeight;
+    const exprSize = Math.min(24, Math.max(15, Math.floor(height * .33)));
+    const resSize = Math.min(27, Math.max(17, Math.floor(height * .36)));
+    rows.forEach((row, i) => {
+      const n = rowNodes[i], r = Calc.evaluate(row.tokens, row.dp), scrolled = n.expr.scrollLeft;
+      n.node.classList.toggle('active', i === active);
+      const marks = row.tokens.map(t => el('span', 'tk', Calc.label(t).replace(/-/g, '−')));
+      let caret = null;
+      if (i === active) { caret = el('span', 'caret'); marks.splice(row.cursor, 0, caret); }
+      n.expr.textContent = ''; n.expr.append(...marks); n.expr.classList.remove('long');
+      n.line.textContent = r ? (r.error || r.text.replace(/^-/, '−')) : '';
+      n.line.className = 'res' + (r && r.error ? ' err' : r && r.negative ? ' neg' : '');
+      n.eq.style.visibility = r && !r.error ? 'visible' : 'hidden';
+      n.eq.style.fontSize = resSize - 3 + 'px';
+      fit(n.expr, exprSize, 15);
+      n.expr.classList.toggle('long', n.expr.scrollWidth > n.expr.clientWidth);
+      if (r && !r.error) fit(n.line, resSize, 15); else n.line.style.fontSize = resSize - 8 + 'px';
+      /* 算式太長時可左右捲動，並讓游標保持看得到 */
+      if (!caret) n.expr.scrollLeft = n.expr.scrollWidth;
+      else {
+        n.expr.scrollLeft = scrolled;
+        const x = caret.getBoundingClientRect().left - n.expr.getBoundingClientRect().left;
+        if (x < 24) n.expr.scrollLeft += x - 24;
+        else if (x > n.expr.clientWidth - 24) n.expr.scrollLeft += x - n.expr.clientWidth + 24;
+      }
+    });
+    $('#decBtn').textContent = rows[active].dp ? '小數' + rows[active].dp + '位' : '小數點';
+    store.set('calc', { active, rows: rows.map(r => ({ tokens: r.tokens, saved: r.saved, dp: r.dp })) });
+  }
+
+  /* 小數點：下拉選單，設定目前這一欄的四捨五入位數（每欄各自記住） */
+  const DEC_LABELS = ['預設', '小數1位', '小數2位', '小數3位', '小數4位'];
+  function closeDecimalMenu() { const m = $('#decMenu'); if (m) m.remove(); const c = $('#decCatch'); if (c) c.remove(); }
+  function openDecimalMenu() {
+    if ($('#decMenu')) { closeDecimalMenu(); return; }
+    const btn = $('#decBtn').getBoundingClientRect();
+    const catcher = el('div'); catcher.id = 'decCatch';
+    catcher.onclick = closeDecimalMenu;
+    const menu = el('div'); menu.id = 'decMenu';
+    DEC_LABELS.forEach((t, k) => {
+      const b = el('button', k === rows[active].dp ? 'on' : '', t);
+      b.onclick = e => {
+        e.stopPropagation();
+        rows[active].dp = k; rows[active].undo = null;
+        closeDecimalMenu(); renderCalc();
+      };
+      menu.append(b);
+    });
+    document.body.append(catcher, menu);
+    menu.style.right = Math.max(8, innerWidth - btn.right) + 'px';
+    const below = btn.bottom + 4, h = menu.offsetHeight;
+    menu.style.top = (below + h > innerHeight - 8 ? Math.max(8, btn.top - h - 4) : below) + 'px';
+  }
+
+  $('#calcPage').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.key) type(b.dataset.key); else actions[b.dataset.act]();
+    renderCalc();
+  });
+
+  function showHistory() {
+    const list = el('div', 'list');
+    const saveHistory = () => { store.set('history', history); fill(); };
+    function fill() {
+      const top = list.scrollTop;
+      list.textContent = '';
+      $('#sheet .bar button').disabled = !history.length;
+      if (!history.length) list.append(el('p', 'none', '尚無歷史紀錄'));
+      else list.append(el('p', 'tip', '點一下帶入，長按刪除'));
+      history.forEach(h => {
+        const item = el('button', 'item');
+        item.append(el('span', '', Calc.display(h.tokens).replace(/-/g, '−')), el('b', h.negative ? 'neg' : '', '= ' + h.text.replace(/^-/, '−')));
+        pressable(item, () => {
+          const target = isEmpty(active) ? active : emptyRow(active);
+          if (target === undefined) { alertBox(FULL, FULL_HINT); return; }
+          select(target);
+          rows[active] = makeRow(h.tokens.slice(), JSON.stringify(h.tokens) + '|' + (h.dp || 0), h.dp || 0);
+          closeSheet(); renderCalc();
+        }, () => confirmBox('刪除這筆紀錄？', '刪除', () => { history.splice(history.indexOf(h), 1); saveHistory(); }));
+        list.append(item);
+      });
+      list.scrollTop = top;               // 刪除後停在原本的位置
+    }
+    openSheet('歷史紀錄', '全部刪除', () => confirmBox('刪除全部歷史紀錄？', '全部刪除', () => { history = []; saveHistory(); }), '完成', closeSheet, list);
+    fill();
+  }
+
+  /* 單欄滾輪（刷卡、日期共用）：選取的項目停在中間那一格 */
+  function makeWheel(values, fmt, current, onChange) {
+    const node = el('div', 'wheel');
+    let vals = values, items = [], sel = 0, marked = null;
+    const mark = () => { if (marked) marked.classList.remove('sel'); marked = items[sel] || null; if (marked) marked.classList.add('sel'); };
+    function rebuild(next, cur) {
+      vals = next; node.textContent = '';
+      items = vals.map((v, i) => {
+        const it = el('button', '', fmt(v));
+        it.onclick = () => node.scrollTo({ top: i * 44, behavior: 'smooth' });
+        node.append(it); return it;
+      });
+      sel = Math.max(0, vals.indexOf(cur)); marked = null; mark(); node.scrollTop = sel * 44;
+    }
+    node.addEventListener('scroll', () => {
+      const s = Math.min(items.length - 1, Math.max(0, Math.round(node.scrollTop / 44)));
+      if (s !== sel) { sel = s; mark(); if (onChange) onChange(vals[sel]); }
+    }, { passive: true });
+    rebuild(values, current);
+    return { node, rebuild, value: () => vals[sel], place() { node.scrollTop = sel * 44; } };
+  }
+  /* 下方彈出的單欄滾輪選單 */
+  function openWheel({ button, title, values, fmt, current, leftText, onLeft, onDone }) {
+    const wheel = makeWheel(values, fmt, current), wrap = el('div', 'wheelbox');
+    wrap.append(wheel.node);
+    button.classList.add('editing');
+    onSheetClose = () => button.classList.remove('editing');
+    openSheet(title, leftText, () => { onLeft(); closeSheet(); }, '完成', () => { onDone(wheel.value()); closeSheet(); }, wrap);
+    wheel.place();
+  }
+
+  /* ---------- 刷卡計算 ---------- */
+  const pad2 = v => String(v).padStart(2, '0');
+  const range = (n, step = 1) => Array.from({ length: n }, (_, i) => i * step);
+  const KINDS = {
+    h: { title: '時（00～23）', values: range(24), start: 8, fmt: pad2 },
+    m: { title: '分（00～59）', values: range(60), start: 0, fmt: pad2 },
+    lh: { title: '請假時數（0～8 時）', values: range(9), start: 0, fmt: String },
+    lm: { title: '請假分鐘（0～55 分）', values: range(12, 5), start: 0, fmt: String }
+  };
+  const CARDS = [
+    { id: 'out', title: '下班刷卡計算機', punch: '上班刷卡時間', answer: '下班刷卡時間' },
+    { id: 'in', title: '上班刷卡計算機', punch: '下班刷卡時間', answer: '上班刷卡時間' }
+  ];
+  const SIZE = { flex: 4, time: 2, leave: 2 };
+
+  CARDS.forEach(def => {
+    const kept = store.get('punch.' + def.id, { remember: {}, values: {} });
+    const state = { remember: {}, values: {} };
+    Object.keys(SIZE).forEach(k => {
+      state.remember[k] = !!kept.remember[k];
+      state.values[k] = state.remember[k] && kept.values[k] ? kept.values[k] : Array(SIZE[k]).fill(null);
+    });
+    /* 只寫入有勾「記住」的欄位 */
+    const save = () => {
+      const values = {};
+      Object.keys(SIZE).forEach(k => { if (state.remember[k]) values[k] = state.values[k]; });
+      store.set('punch.' + def.id, { remember: state.remember, values });
+    };
+    const boxes = [];
+    const card = el('div', 'card'); card.id = 'card-' + def.id;
+    card.append(el('h2', '', def.title));
+
+    function box(field, index, kind) {
+      const b = el('button', 'box'); b.dataset.field = field; b.dataset.index = index;
+      b.setAttribute('aria-label', KINDS[kind].title);
+      b.onclick = () => pick(b, field, index, kind);
+      boxes.push({ b, field, index, kind });
+      return b;
+    }
+    function field(name, label, parts) {
+      const f = el('div', 'field'), inputs = el('div', 'inputs'), keep = el('label', 'keep'), c = el('input');
+      parts.forEach(p => inputs.append(typeof p === 'string' ? el('span', 'sep', p) : p));
+      c.type = 'checkbox'; c.checked = state.remember[name]; c.dataset.keep = name;
+      c.onchange = () => { state.remember[name] = c.checked; save(); };
+      keep.append(c, document.createTextNode('記住'));
+      f.append(el('label', '', label), inputs, keep); card.append(f);
+    }
+    field('flex', '彈性上班時間', [box('flex', 0, 'h'), ':', box('flex', 1, 'm'), '～', box('flex', 2, 'h'), ':', box('flex', 3, 'm')]);
+    field('time', def.punch, [box('time', 0, 'h'), ':', box('time', 1, 'm')]);
+    field('leave', '請假時數', [box('leave', 0, 'lh'), '時', box('leave', 1, 'lm'), '分']);
+    const warn = el('p', 'warn'); warn.hidden = true; card.append(warn);
+    const res = el('div', 'field result'), out = el('output');
+    res.append(el('label', '', def.answer), out); card.append(res);
+    $('#punchPage').append(card);
+
+    function show(main, note, word) {
+      out.textContent = main; out.className = word ? 'word' : '';
+      if (note) out.append(el('small', '', note));
+    }
+    function render() {
+      boxes.forEach(({ b, field, index, kind }) => {
+        const v = state.values[field][index];
+        b.textContent = v === null ? '--' : KINDS[kind].fmt(v);
+        b.classList.toggle('empty', v === null);
+      });
+      const { flex, time, leave } = state.values;
+      warn.hidden = true;
+      if (flex.includes(null) || time.includes(null)) return show('--:--');
+      const input = { flexStart: flex[0] * 60 + flex[1], flexEnd: flex[2] * 60 + flex[3], leave: (leave[0] || 0) * 60 + (leave[1] || 0) };
+      const t = time[0] * 60 + time[1];
+      const r = def.id === 'out' ? Punch.clockOut(Object.assign(input, { clockIn: t })) : Punch.clockIn(Object.assign(input, { clockOut: t }));
+      const hm = m => pad2(Math.floor(m / 60) % 24) + ':' + pad2(m % 60);
+      if (r.shortage !== undefined) {
+        warn.textContent = '請假時數不足，最少需' + Math.floor(r.shortage / 60) + '時' + r.shortage % 60 + '分';
+        warn.hidden = false;
+      }
+      if (r.invalid) show('--:--', '彈性時間的結束早於開始');
+      else if (r.fullLeave) show('全天請假', '', true);
+      else if (r.tooEarly) show('--:--', '最早只能 ' + hm(r.earliest) + ' 下班');
+      else show(hm(r.time), r.time >= 1440 ? '隔日' : '');
+    }
+
+    function pick(button, name, index, kind) {
+      const k = KINDS[kind], current = state.values[name][index];
+      const update = values => { state.values[name] = values; save(); render(); };
+      openWheel({
+        button, title: k.title, values: k.values, fmt: k.fmt, current: current === null ? k.start : current,
+        leftText: '清除',
+        onLeft() {
+          const values = state.values[name].slice(), first = index & ~1;
+          values[first] = values[first + 1] = null;
+          update(values);
+        },
+        onDone(v) {
+          const values = state.values[name].slice();
+          values[index] = v;
+          if (values[index ^ 1] === null) values[index ^ 1] = 0;     // 同一組時/分尚未選時補 00
+          update(values);
+        }
+      });
+    }
+    render();
+  });
+
+  /* ---------- 日期計算 ---------- */
+  const now = () => { const t = new Date(); return { y: t.getFullYear(), mo: t.getMonth() + 1, d: t.getDate(), h: t.getHours(), mi: t.getMinutes(), s: t.getSeconds() }; };
+  const UNITS = ['y', 'mo', 'd', 'h', 'mi', 's'];
+  const POINT_LABELS = ['年', '月', '日', '時', '分', '秒'];
+  const SPAN_LABELS = ['年', '個月', '天', '小時', '分', '秒'];
+  const span = (from, to) => range(to - from + 1).map(v => v + from);
+  const opened = now();
+  const points = { base: Object.assign({}, opened), from: Object.assign({}, opened), to: Object.assign({}, opened) };
+  const zero = () => ({ y: 0, mo: 0, d: 0, h: 0, mi: 0, s: 0 });
+  const durs = { span: zero(), a: zero(), b: zero() };      // span：加減日期用；a、b：兩段時間加減用
+  let sign = 1, sign2 = 1;
+  const dateBoxes = [];
+
+  /* 一排六格：上方標籤、下方可點的數值 */
+  function cells(id, labels, onTap) {
+    const grid = el('div', 'dgrid'); grid.id = 'row-' + id;
+    UNITS.forEach((unit, i) => {
+      const cell = el('div', 'cell'), b = el('button', 'box');
+      b.dataset.unit = unit; b.setAttribute('aria-label', labels[i]);
+      b.onclick = () => onTap(b, unit, labels[i]);
+      dateBoxes.push({ b, id, unit });
+      cell.append(el('span', '', labels[i]), b); grid.append(cell);
+    });
+    return grid;
+  }
+  function pointRow(id) {
+    const grid = cells(id, POINT_LABELS, (button, unit, label) => {
+      const p = points[id];
+      const values = {
+        y: span(Math.min(1900, p.y), Math.max(2100, p.y)), mo: span(1, 12), d: span(1, Dates.daysInMonth(p.y, p.mo)),
+        h: span(0, 23), mi: span(0, 59), s: span(0, 59)
+      }[unit];
+      openWheel({
+        button, title: label, values, fmt: String, current: p[unit],
+        leftText: '取消', onLeft() {},
+        onDone(v) {
+          p[unit] = v;
+          p.d = Math.min(p.d, Dates.daysInMonth(p.y, p.mo));   // 換年、月後日期不超過月底
+          renderDate();
+        }
+      });
+    });
+    const btn = el('button', 'now', '現在'); btn.dataset.now = id;
+    btn.onclick = () => { points[id] = now(); renderDate(); };
+    grid.append(btn);
+    return grid;
+  }
+
+  /* 時間長度可能很大（例如 1000 天），用數字鍵輸入 */
+  function openNumber(button, unit, label, id = 'span') {
+    const duration = durs[id];
+    let text = '';
+    const body = el('div', 'numpad'), view = el('output', '', String(duration[unit])), keys = el('div', 'keys');
+    view.className = 'old';
+    ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'].forEach(k => {
+      if (!k) { keys.append(el('span')); return; }
+      const key = el('button', '', k);
+      key.onclick = () => {
+        if (k === '⌫') text = (view.className ? String(duration[unit]) : text).slice(0, -1);
+        else if (text.length < 7) text = text === '0' ? k : text + k;      // 第一個數字直接取代原值
+        view.textContent = text || '0'; view.className = '';
+      };
+      keys.append(key);
+    });
+    body.append(view, keys);
+    button.classList.add('editing');
+    onSheetClose = () => button.classList.remove('editing');
+    openSheet(label, '清除', () => { duration[unit] = 0; renderDate(); closeSheet(); }, '完成', () => {
+      if (!view.className) duration[unit] = Number(text);
+      renderDate(); closeSheet();
+    }, body);
+  }
+
+  const addCard = el('div', 'card dcard'), gapCard = el('div', 'card dcard');
+  const baseText = el('p', 'when'), shifted = el('output', 'answerline');
+  const toggle = el('div', 'tabs toggle');
+  [['加', 1], ['減', -1]].forEach(([name, value]) => {
+    const b = el('button', '', name); b.dataset.sign = value;
+    b.onclick = () => { sign = value; renderDate(); };
+    toggle.append(b);
+  });
+  addCard.id = 'card-shift';
+  addCard.append(el('h2', '', '加減一段時間'), pointRow('base'), baseText, toggle, cells('span', SPAN_LABELS, openNumber), shifted);
+
+  /* 兩段時間相加 / 相減 */
+  const durCard = el('div', 'card dcard'), durOut = el('output', 'answerline'), toggle2 = el('div', 'tabs toggle');
+  [['加', 1], ['減', -1]].forEach(([name, value]) => {
+    const b = el('button', '', name); b.dataset.dsign = value;
+    b.onclick = () => { sign2 = value; renderDate(); };
+    toggle2.append(b);
+  });
+  durCard.id = 'card-dur';
+  durCard.append(el('h2', '', '兩段時間加減'), cells('a', SPAN_LABELS, (b, u, l) => openNumber(b, u, l, 'a')), toggle2,
+    cells('b', SPAN_LABELS, (b, u, l) => openNumber(b, u, l, 'b')), durOut);
+
+  const gap = el('output', 'answerline'), note = el('p', 'note', '第二個時間早於第一個時間'), totals = el('ul', 'totals');
+  gapCard.id = 'card-gap';
+  gapCard.append(el('h2', '', '兩個時間間隔'), pointRow('from'), pointRow('to'), gap, note, totals);
+  $('#datePage').append(addCard, gapCard, durCard);
+
+  function renderDate() {
+    dateBoxes.forEach(({ b, id, unit }) => {
+      b.textContent = durs[id] ? durs[id][unit] : points[id][unit];
+      b.classList.toggle('long', b.textContent.length > 4);
+    });
+    const base = points.base;
+    baseText.textContent = [Dates.dateText(base), Dates.timeText(base), Dates.weekday(base)].join('　');
+    [...toggle.children].forEach(b => b.classList.toggle('on', Number(b.dataset.sign) === sign));
+    const r = Dates.shift(base, durs.span, sign);
+    shifted.textContent = r ? `${Dates.dateText(r)} ${Dates.timeText(r)} ${Dates.weekday(r)}` : '超出可計算範圍';
+
+    [...toggle2.children].forEach(b => b.classList.toggle('on', Number(b.dataset.dsign) === sign2));
+    const c = Dates.combine(durs.a, durs.b, sign2);
+    durOut.textContent = `${c.neg ? '−' : ''}${c.y} 年 ${c.mo} 個月 ${c.d} 天 ${c.h} 小時 ${c.mi} 分 ${c.s} 秒`;
+
+    const g = Dates.diff(points.from, points.to);
+    gap.textContent = `${g.y} 年 ${g.mo} 個月 ${g.d} 天 ${g.h} 小時 ${g.mi} 分 ${g.s} 秒`;
+    note.hidden = !g.reversed;
+    totals.textContent = '';
+    totals.append(...Dates.breakdown(g.total).map(line => el('li', '', line)));
+  }
+  renderDate();
+
+  /* ---------- 倒數日 ---------- */
+  const todayText = () => { const t = new Date(); return String(t.getFullYear()).padStart(4, '0') + '-' + pad2(t.getMonth() + 1) + '-' + pad2(t.getDate()); };
+  const comma = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const overlay = $('#overlay');
+  let events = store.get('events', []);
+  events = Array.isArray(events) ? events.filter(e => e && e.id && Events.parse(e.date)) : [];
+  const saveEvents = () => store.set('events', events);
+  let selecting = false, currentOverlay = null;
+  const picked = new Set();
+
+  /* 年月日三欄滾輪 */
+  function openDateSheet({ button, title, current, leftText, onLeft, onDone }) {
+    const p = Events.parse(current) || Events.parse(todayText());
+    const dim = (y, m) => Dates.daysInMonth(y, m);
+    let days = dim(p.y, p.mo);
+    const yearW = makeWheel(span(Math.min(1900, p.y), Math.max(2100, p.y)), v => v + '年', p.y, sync);
+    const monthW = makeWheel(span(1, 12), v => v + '月', p.mo, sync);
+    const dayW = makeWheel(span(1, days), v => v + '日', p.d);
+    function sync() {                                   // 換年、月時，日期欄跟著變成 28～31 天
+      const n = dim(yearW.value(), monthW.value());
+      if (n !== days) { days = n; dayW.rebuild(span(1, n), Math.min(dayW.value(), n)); }
+    }
+    const wrap = el('div', 'wheelbox triple');
+    wrap.append(yearW.node, monthW.node, dayW.node);
+    button.classList.add('editing');
+    onSheetClose = () => button.classList.remove('editing');
+    openSheet(title, leftText, () => { onLeft(); closeSheet(); }, '完成', () => {
+      onDone(String(yearW.value()).padStart(4, '0') + '-' + pad2(monthW.value()) + '-' + pad2(dayW.value()));
+      closeSheet();
+    }, wrap);
+    [yearW, monthW, dayW].forEach(w => w.place());
+  }
+
+  /* 灰底的日期欄位：點一下開啟日期滾輪 */
+  function dateField(key, get, set, title, clearable, empty) {
+    const b = el('button', 'einput dbtn'); b.id = 'ev-' + key;
+    b.paint = () => { const v = get(); b.textContent = v ? Events.withWeek(v) : empty; b.classList.toggle('empty', !v); };
+    b.onclick = () => openDateSheet({
+      button: b, title, current: get(), leftText: clearable ? '清除' : '取消',
+      onLeft() { if (clearable) { set(''); b.paint(); } },
+      onDone(v) { set(v); b.paint(); }
+    });
+    b.paint();
+    return b;
+  }
+  const efield = (label, control, cls = '') => { const r = el('div', 'efield ' + cls); r.append(el('label', '', label), control); return r; };
+  const irow = (label, value) => { const r = el('div', 'irow'); r.append(el('span', 'il', label + '：'), typeof value === 'string' ? el('span', 'iv', value) : value); return r; };
+
+  /* ---- 全螢幕頁面（新增、完整頁面共用）---- */
+  function showOverlay(title, build) {
+    overlay.textContent = '';
+    const bar = el('div', 'obar'), body = el('div', 'obody'), close = el('button', 'oclose');
+    close.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>關閉';
+    close.onclick = () => closeOverlay();
+    bar.append(el('h2', '', title), close);
+    overlay.append(bar, body);
+    currentOverlay = build(body) || {};
+    overlay.hidden = false;
+  }
+  /* 關閉＝自動儲存；save() 回傳 false 表示先不關閉 */
+  function closeOverlay(force) {
+    if (!currentOverlay) return;
+    if (!force && currentOverlay.save && currentOverlay.save() === false) return;
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    overlay.hidden = true; overlay.textContent = ''; currentOverlay = null;
+    renderEvents();
+  }
+  overlay.addEventListener('focusin', e => {            // 鍵盤跳出時，把輸入欄捲到看得到的位置
+    const t = e.target;
+    if (t.matches && t.matches('input,textarea')) setTimeout(() => { if (t.isConnected) t.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 350);
+  });
+
+  function openAdd() {
+    const draft = { name: '', date: '', start: '', note: '' };
+    showOverlay('新增事件', body => {
+      const name = el('input', 'einput'); name.id = 'ev-name'; name.placeholder = '例如：入職週年'; name.maxLength = 40; name.autocomplete = 'off';
+      const date = dateField('date', () => draft.date, v => { draft.date = v; }, '事件日期', false, '請選擇');
+      const start = dateField('start', () => draft.start, v => { draft.start = v; }, '進度起始日', true, '請選擇（選填）');
+      const note = el('textarea', 'enote'); note.id = 'ev-note'; note.placeholder = '點一下即可輸入備註';
+      body.append(efield('事件名稱', name), efield('事件日期', date), efield('進度起始日', start),
+        el('p', 'ehint', '設定進度起始日後，會顯示從起始日到事件日的進度條'), efield('備註', note, 'grow'));
+      return {
+        save() {
+          const nm = name.value.trim();
+          if (!nm && !draft.date && !draft.start && !note.value.trim()) return true;       // 什麼都沒填就不建立
+          if (!draft.date) {
+            dialog('尚未設定事件日期', '要放棄這個事件嗎？', '放棄', () => closeOverlay(true));
+            return false;
+          }
+          events.push({ id: newId(), name: nm || '未命名事件', date: draft.date, start: draft.start, note: note.value, created: Date.now() });
+          saveEvents();
+          return true;
+        }
+      };
+    });
+  }
+
+  function progressBar(pr, state) {
+    const bar = el('div', 'pbar ' + state), label = pct => { const s = el('span', 'lb', pct + '%'); return s; };
+    bar.dataset.pct = pr.pct;
+    bar.append(label(pr.pct));
+    if (pr.pct > 0) {                                    // 填色區裡放一份白字，讓文字剛好在交界處變色
+      const fill = el('div', 'fill');
+      fill.style.width = pr.pct + '%'; fill.style.setProperty('--p', pr.pct);
+      fill.append(label(pr.pct)); bar.append(fill);
+    }
+    return bar;
+  }
+
+  function openDetail(id) {
+    const ev = events.find(e => e.id === id);
+    if (!ev) return;
+    let editing = false;
+    showOverlay('', body => {
+      const info = el('div', 'card einfo'), prog = el('div', 'card eprog'), top = el('div', 'ptop');
+      const dateBtn = dateField('date', () => ev.date, v => { ev.date = v; saveEvents(); paint(); }, '事件日期', false, '請選擇');
+      const startBtn = dateField('start', () => ev.start, v => { ev.start = v; saveEvents(); paint(); }, '進度起始日', true, '未設定');
+      const note = el('textarea', 'enote'); note.id = 'ev-note'; note.value = ev.note || ''; note.placeholder = '點一下即可輸入備註';
+      note.oninput = () => { ev.note = note.value; saveEvents(); };
+      prog.append(top, el('hr'), el('label', 'plabel', '備註：'), note);
+      body.append(info, prog);
+      info.onclick = e => { if (!editing && !e.target.closest('button,input')) { editing = true; paint(); } };
+
+      function paint() {
+        const today = todayText(), p = Events.parse(ev.date);
+        info.textContent = ''; info.classList.toggle('editing', editing);
+        dateBtn.paint(); startBtn.paint();
+        if (editing) {
+          const input = el('input', 'einput bold'); input.id = 'ev-name'; input.value = ev.name; input.maxLength = 40; input.autocomplete = 'off';
+          input.oninput = () => { ev.name = input.value; saveEvents(); };
+          info.append(input);
+        } else info.append(el('h3', 'etitle', ev.name));
+        info.append(
+          irow('日期', editing ? dateBtn : Events.withWeek(ev.date)),
+          irow('民國', Events.roc(p)),
+          irow('農曆', Events.lunar(p) || '—'),
+          irow('進度起始日', editing ? startBtn : ev.start ? Events.withWeek(ev.start) : '未設定')
+        );
+        if (!editing) info.append(el('p', 'tip', '點一下卡片即可修改'));
+
+        const st = Events.status(ev, today), pr = Events.progress(ev, today), sub = Events.spanText(st);
+        top.textContent = '';
+        top.append(el('p', 'psentence', st.state === 'today' ? '就是今天'
+          : '距今' + (st.state === 'future' ? '還有 ' : '已經過了 ') + comma(st.days) + '天' + (sub ? '，共' + sub : '')));
+        if (pr && pr.invalid) top.append(el('p', 'pnote', '進度起始日晚於事件日期，無法顯示進度條'));
+        else if (pr) top.append(progressBar(pr, st.state));
+      }
+      paint();
+      return {
+        refresh: paint,
+        save() { ev.name = (ev.name || '').trim() || '未命名事件'; ev.note = note.value; saveEvents(); return true; }
+      };
+    });
+  }
+
+  /* ---- 主頁：清單 ---- */
+  const eventsPage = $('#eventsPage');
+  const leftBtn = el('button', 'textbtn'), rightBtn = el('button', 'textbtn'), evList = el('div', 'evlist');
+  leftBtn.id = 'ev-left'; rightBtn.id = 'ev-right';
+  const evBar = el('div', 'evbar'); evBar.append(leftBtn, rightBtn);
+  eventsPage.append(evBar, evList);
+  leftBtn.onclick = () => { selecting = !selecting; picked.clear(); renderEvents(); };
+  rightBtn.onclick = () => { if (selecting) askDelete([...picked]); else openAdd(); };
+
+  function askDelete(ids) {
+    const one = ids.length === 1 ? events.find(e => e.id === ids[0]) : null;
+    dialog(one ? '刪除「' + one.name + '」？' : '刪除所選的 ' + ids.length + ' 個事件？', '刪除後無法復原', '刪除', () => {
+      events = events.filter(e => !ids.includes(e.id));
+      picked.clear(); selecting = false; saveEvents(); renderEvents();
+    });
+  }
+
+  function eventCard(ev, today) {
+    const st = Events.status(ev, today), node = el('button', 'event ' + st.state);
+    node.dataset.id = ev.id;
+    node.classList.toggle('picked', picked.has(ev.id));
+    if (selecting) node.append(el('span', 'tick'));
+    const left = el('div', 'evleft'), right = el('div', 'evright'), top = el('div', 'evtop');
+    left.append(el('b', 'evname', ev.name), el('span', 'evdate', Events.withWeek(ev.date)));
+    if (st.state === 'today') top.append(el('b', 'evnum', '今天'));
+    else top.append(el('span', 'evlabel', st.state === 'future' ? '還有' : '已經過'), el('b', 'evnum', comma(st.days)), el('span', 'evunit', '天'));
+    right.append(top);
+    const sub = Events.spanText(st);
+    if (sub) right.append(el('div', 'evsub', sub));
+    node.append(left, right);
+    const toggle = () => { if (picked.has(ev.id)) picked.delete(ev.id); else picked.add(ev.id); renderEvents(); };
+    pressable(node, () => selecting ? toggle() : openDetail(ev.id), () => selecting ? toggle() : askDelete([ev.id]));
+    return node;
+  }
+
+  function renderEvents() {
+    const today = todayText();
+    if (!events.length) selecting = false;
+    leftBtn.textContent = selecting ? '取消' : '－ 刪除';
+    leftBtn.disabled = !selecting && !events.length;
+    rightBtn.textContent = selecting ? '刪除' + (picked.size ? '（' + picked.size + '）' : '') : '＋ 新增';
+    rightBtn.disabled = selecting && !picked.size;
+    rightBtn.classList.toggle('danger', selecting);
+    evList.textContent = '';
+    if (!events.length) evList.append(el('p', 'none', '還沒有事件\n點右上角「＋ 新增」開始'));
+    Events.sort(events).forEach(ev => evList.append(eventCard(ev, today)));
+  }
+  renderEvents();
+
+  /* 跨日或從背景回到 App 時，重新計算天數 */
+  let shownDay = todayText();
+  const tick = () => {
+    const t = todayText();
+    if (t === shownDay) return;
+    shownDay = t; renderEvents();
+    if (currentOverlay && currentOverlay.refresh) currentOverlay.refresh();
+  };
+  setInterval(tick, 30000);
+  document.addEventListener('visibilitychange', tick);
+
+  pager.scrollLeft = 0;          // 開啟 App 預設為計算機
+  renderCalc();
+})();
+</script>
+<script>/* 僅 PWA 版使用：資料備份（匯出）與還原（匯入）。不影響 Android 版。 */
+(function () {
+  'use strict';
+  const APP = 'calcpunch-backup', KEEP = k => ['calc', 'events', 'history'].includes(k) || k.startsWith('punch.');
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+
+  function collect() {
+    const data = {};
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (KEEP(k)) data[k] = localStorage.getItem(k); }
+    return { app: APP, version: 1, exported: new Date().toISOString(), data };
+  }
+  const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()); };
+  const count = (data, k) => { try { const v = JSON.parse(data[k]); return Array.isArray(v) ? v.length : 0; } catch (e) { return 0; } };
+
+  /* 解析並檢查備份內容；回傳 {data} 或 {error} */
+  function parse(text) {
+    let o;
+    try { o = JSON.parse(text.trim()); } catch (e) { return { error: '內容不是有效的備份（格式錯誤）' }; }
+    if (!o || o.app !== APP || typeof o.data !== 'object' || o.data === null) return { error: '這不是本 App 的備份檔' };
+    const data = {};
+    for (const k of Object.keys(o.data)) {
+      if (!KEEP(k) || typeof o.data[k] !== 'string') continue;
+      try { JSON.parse(o.data[k]); } catch (e) { return { error: '備份內容已損毀' }; }
+      data[k] = o.data[k];
+    }
+    if (!Object.keys(data).length) return { error: '備份裡沒有可還原的資料' };
+    return { data };
+  }
+
+  let layer;
+  function close() { if (layer) { layer.remove(); layer = null; } }
+  function open() {
+    close();
+    layer = el('div', 'bk-layer');
+    const box = el('div', 'bk-box'); layer.append(box);
+    layer.addEventListener('click', e => { if (e.target === layer) close(); });
+    document.body.append(layer);
+    main(box);
+  }
+  function head(box, title) {
+    box.textContent = '';
+    const bar = el('div', 'bk-bar'); bar.append(el('b', '', title));
+    const x = el('button', 'bk-x', '關閉'); x.onclick = close; bar.append(x); box.append(bar);
+  }
+  function main(box) {
+    head(box, '備份與還原');
+    const out = el('section'); out.append(el('h3', '', '匯出備份'));
+    out.append(el('p', '', '包含計算機、歷史紀錄、刷卡設定與倒數日。建議定期備份，並傳到 LINE 或雲端保存。'));
+    const msg = el('p', 'bk-msg');
+    const share = el('button', 'bk-btn dark', '分享 / 儲存成檔案');
+    share.onclick = async () => {
+      const text = JSON.stringify(collect()), name = 'calcpunch-backup-' + stamp() + '.json';
+      try {
+        const file = new File([text], name, { type: 'application/json' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: '計算機備份' }); msg.textContent = '已開啟分享選單'; return; }
+      } catch (e) { if (e && e.name === 'AbortError') return; }
+      try {                                   // 不支援分享檔案時：下載
+        const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+        const a = el('a'); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000); msg.textContent = '已下載 ' + name;
+      } catch (e) { msg.textContent = '無法儲存檔案，請改用「複製文字」'; }
+    };
+    const copy = el('button', 'bk-btn', '複製成文字');
+    copy.onclick = async () => {
+      const text = JSON.stringify(collect());
+      try { await navigator.clipboard.writeText(text); msg.textContent = '已複製，可貼到備忘錄或 LINE 保存'; }
+      catch (e) {
+        const ta = el('textarea', 'bk-text'); ta.value = text; ta.readOnly = true; out.append(ta); ta.focus(); ta.select();
+        msg.textContent = '請長按上方文字，選「全選」後拷貝';
+      }
+    };
+    out.append(share, copy, msg);
+
+    const inn = el('section'); inn.append(el('h3', '', '匯入還原'));
+    inn.append(el('p', '', '還原會取代目前所有資料。'));
+    const msg2 = el('p', 'bk-msg err');
+    const file = el('input'); file.type = 'file'; file.accept = '.json,application/json,text/plain'; file.hidden = true;
+    const pick = el('button', 'bk-btn dark', '選擇備份檔');
+    pick.onclick = () => file.click();
+    file.onchange = async () => { const f = file.files[0]; if (!f) return; try { review(box, await f.text()); } catch (e) { msg2.textContent = '無法讀取檔案'; } };
+    const ta = el('textarea', 'bk-text'); ta.placeholder = '或把備份文字貼在這裡';
+    const paste = el('button', 'bk-btn', '用貼上的文字還原');
+    paste.onclick = () => { if (!ta.value.trim()) { msg2.textContent = '請先貼上備份文字'; return; } review(box, ta.value); };
+    inn.append(pick, file, ta, paste, msg2);
+    box.append(out, inn);
+  }
+  function review(box, text) {
+    const r = parse(text);
+    if (r.error) { main(box); box.querySelector('.bk-msg.err').textContent = r.error; return; }
+    head(box, '確定還原？');
+    const p = el('p', '', '備份內含：倒數日 ' + count(r.data, 'events') + ' 筆、歷史紀錄 ' + count(r.data, 'history') + ' 筆。還原後會取代目前所有資料，無法復原。');
+    const ok = el('button', 'bk-btn danger', '還原');
+    ok.onclick = () => {
+      try {
+        const old = []; for (let i = 0; i < localStorage.length; i++) if (KEEP(localStorage.key(i))) old.push(localStorage.key(i));
+        old.forEach(k => localStorage.removeItem(k));
+        Object.keys(r.data).forEach(k => localStorage.setItem(k, r.data[k]));
+      } catch (e) { alert('還原失敗：' + e.message); return; }
+      location.reload();
+    };
+    const no = el('button', 'bk-btn', '取消'); no.onclick = () => main(box);
+    box.append(p, ok, no);
+  }
+
+  /* 標題列右側的備份按鈕 */
+  const header = document.querySelector('header');
+  const btn = el('button', 'bk-open'); btn.setAttribute('aria-label', '備份與還原');
+  btn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 4v10M8 10l4 4 4-4M5 15v4h14v-4"/></svg>';
+  btn.onclick = open; header.append(btn);
+  window.__backup = { collect, parse };
+})();
+</script>
+<script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
+</body>
+</html>
