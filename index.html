@@ -4,15 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>計算機・刷卡</title>
-<style>:root{--ink:#18181b;--mid:#71717a;--line:#e4e4e7;--soft:#f4f4f5;--press:#d4d4d8;--blue:#0a72c4;--red:#d93025}
+<style>
+:root{--ink:#18181b;--mid:#71717a;--line:#e4e4e7;--soft:#f4f4f5;--press:#d4d4d8;--blue:#0a72c4;--red:#d93025}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 html,body{height:100%;overflow:hidden;background:#fff;color:var(--ink);font-family:Roboto,"Noto Sans CJK TC","Noto Sans TC",sans-serif}
 body{display:flex;flex-direction:column}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}
 [hidden]{display:none!important}
 
-header{padding:8px 12px 6px;flex:none}
+header{padding:8px 12px 6px;flex:none;display:flex;align-items:center;gap:6px}
 .tabs{display:flex;max-width:400px;margin:0 auto;background:var(--soft);border-radius:10px;padding:3px}
+header .tabs{flex:1;min-width:0}
 .tabs button{flex:1;white-space:nowrap;height:32px;border-radius:8px;font-size:14px;color:var(--mid)}
 .tabs button.on{background:var(--ink);color:#fff;font-weight:600}
 
@@ -70,9 +72,12 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 
 /* 日期計算（沿用刷卡頁的卡片與灰色欄位） */
 #datePage{overflow-y:auto;display:flex;flex-direction:column;gap:10px}
-.dcard{flex:none;justify-content:flex-start;gap:10px;padding-bottom:14px}
+.dcard{flex:none;justify-content:flex-start;gap:10px;padding-bottom:14px;position:relative}
+.card-clear{position:absolute;top:8px;right:8px;height:34px;padding:0 14px;border:1.5px solid var(--ink);border-radius:8px;font-size:14px;font-weight:600;white-space:nowrap}
+.card-clear:active{background:var(--ink);color:#fff}
 .dcard h2{padding-bottom:0}
 .dgrid{display:grid;grid-template-columns:1.35fr repeat(5,1fr) 1.2fr;gap:4px}
+.dgrid.full{grid-template-columns:1.35fr repeat(5,1fr)}
 .cell{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
 .cell>span{font-size:12px;color:var(--mid)}
 .cell .box{width:100%;height:38px}
@@ -83,6 +88,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 .toggle{width:140px;margin:0}
 .answerline{display:block;text-align:center;font-size:clamp(15px,4.6vw,19px);font-weight:700;color:var(--blue);font-variant-numeric:tabular-nums}
 .note{text-align:center;font-size:12px;color:var(--mid);margin-top:-6px}
+.subnote{text-align:center;font-size:12px;color:var(--mid)}
 .totals{list-style:none;border-top:1px solid var(--line);padding-top:8px;font-size:clamp(12px,3.6vw,14px);line-height:1.9;font-variant-numeric:tabular-nums}
 .totals li{padding-left:1.1em;text-indent:-1.1em;-webkit-user-select:none}
 .totals li::before{content:"= "}
@@ -219,15 +225,10 @@ input,textarea{-webkit-user-select:text;user-select:text}
 #decMenu{position:fixed;z-index:21;min-width:120px;padding:4px;background:#fff;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.22);display:flex;flex-direction:column}
 #decMenu button{height:40px;padding:0 14px;border-radius:8px;text-align:left;font-size:16px;color:var(--ink,#111)}
 #decMenu button.on{background:#111;color:#fff}
-</style>
-<style>/* 僅 PWA 使用：iPhone 安全區域、不要長按選單與輸入時自動放大 */
-html{-webkit-touch-callout:none;-webkit-text-size-adjust:100%}
-body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-input,textarea{font-size:16px}
-header{display:flex;align-items:center;justify-content:center;gap:6px}
-.tabs{flex:1}
-.bk-open{flex:none;width:36px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--mid)}
-.bk-open svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* 備份與還原（Android / iPhone 共用，標題列右側按鈕） */
+.bk-open{flex:none;height:38px;padding:0 10px;border-radius:10px;background:var(--soft);display:flex;align-items:center;gap:4px;font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap}
+.bk-open svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .bk-open:active{background:var(--press)}
 .bk-layer{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center}
 .bk-box{width:100%;max-width:480px;max-height:90%;overflow-y:auto;background:#fff;border-radius:16px 16px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom))}
@@ -243,6 +244,11 @@ header{display:flex;align-items:center;justify-content:center;gap:6px}
 .bk-text{display:block;width:100%;height:84px;margin:0 0 8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;resize:none;-webkit-user-select:text;user-select:text}
 .bk-msg{min-height:1.2em;margin:0}
 .bk-msg.err{color:var(--red)}
+
+/* 僅 PWA 使用：iPhone 安全區域、不要長按選單與輸入時自動放大 */
+html{-webkit-touch-callout:none;-webkit-text-size-adjust:100%}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+input,textarea{font-size:16px}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -296,7 +302,8 @@ header{display:flex;align-items:center;justify-content:center;gap:6px}
 <div id="dialog" hidden><div><p id="dialogText"></p><small id="dialogHint"></small><nav><button id="dialogCancel">取消</button><button id="dialogOk">確定</button></nav></div></div>
 <div id="toast" hidden></div>
 
-<script>/* 計算引擎：以 BigInt 分數做精確四則運算（0.1+0.2=0.3、8974÷9×9=8974） */
+<script>
+/* 計算引擎：以 BigInt 分數做精確四則運算（0.1+0.2=0.3、8974÷9×9=8974） */
 (function (root) {
   'use strict';
   const abs = x => x < 0n ? -x : x;
@@ -551,7 +558,8 @@ header{display:flex;align-items:center;justify-content:center;gap:6px}
   if (typeof module !== 'undefined') module.exports = api; else root.Calc = api;
 })(this);
 </script>
-<script>/* 刷卡時間規則（時間一律用「從 00:00 起算的分鐘數」） */
+<script>
+/* 刷卡時間規則（時間一律用「從 00:00 起算的分鐘數」） */
 (function (root) {
   'use strict';
   const WORK = 8 * 60, NOON = 12 * 60, ONE = 13 * 60, LUNCH = ONE - NOON;
@@ -604,7 +612,8 @@ header{display:flex;align-items:center;justify-content:center;gap:6px}
   if (typeof module !== 'undefined') module.exports = api; else root.Punch = api;
 })(this);
 </script>
-<script>/* 日期計算（一律用 UTC 做曆法運算，不受時區與日光節約影響） */
+<script>
+/* 日期計算（一律用 UTC 做曆法運算，不受時區與日光節約影響） */
 (function (root) {
   'use strict';
   function toMs({ y, mo, d, h, mi, s }) {
@@ -638,53 +647,75 @@ header{display:flex;align-items:center;justify-content:center;gap:6px}
     const a = reversed ? second : first, b = reversed ? first : second, end = toMs(b);
     let months = (b.y - a.y) * 12 + b.mo - a.mo;
     if (toMs(addMonths(a, months)) > end) months--;
-    const rest = (end - toMs(addMonths(a, months))) / 1000;
+    const anchor = toMs(addMonths(a, months)), rest = (end - anchor) / 1000;
+    /* 實際年／月：整數部分之外，不滿的部分除以「當下這一年／這一月」的實際長度
+       （閏年 366 天、2 月 28 或 29 天都自動算進去） */
+    const nextM = addMonths(a, months + 1);
+    const actualMonths = months + rest / (nextM ? (toMs(nextM) - anchor) / 1000 : 30 * 86400);
+    const years = Math.floor(months / 12), yAnchor = toMs(addMonths(a, years * 12)), nextY = addMonths(a, (years + 1) * 12);
+    const actualYears = years + (end - yAnchor) / 1000 / (nextY ? (toMs(nextY) - yAnchor) / 1000 : 365 * 86400);
     return {
-      reversed, total: (end - toMs(a)) / 1000,
+      reversed, total: (end - toMs(a)) / 1000, actualYears, actualMonths,
       y: Math.floor(months / 12), mo: months % 12,
       d: Math.floor(rest / 86400), h: Math.floor(rest / 3600) % 24, mi: Math.floor(rest / 60) % 60, s: rest % 60
+    };
+  }
+
+  /* 兩個時間間隔加減（沒有基準日期，固定換算：1 年＝12 個月、1 個月＝30 天、1 天＝24 小時）。
+     先換成總秒數再拆回各單位，進位與借位因此一致；第二個較大且做減法時 negative 為 true。 */
+  function combine(first, second, sign) {
+    const secs = p => (((p.y * 12 + p.mo) * 30 + p.d) * 24 + p.h) * 3600 + p.mi * 60 + p.s;
+    let total = secs(first) + sign * secs(second);
+    const negative = total < 0;
+    total = Math.abs(total);
+    const months = Math.floor(total / (30 * 86400)), rest = total % (30 * 86400);
+    return {
+      negative, total: negative ? -total : total,
+      y: Math.floor(months / 12), mo: months % 12,
+      d: Math.floor(rest / 86400), h: Math.floor(rest / 3600) % 24,
+      mi: Math.floor(rest / 60) % 60, s: rest % 60
     };
   }
 
   const pad = (v, n = 2) => String(v).padStart(n, '0');
   const comma = v => String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   /* 最多 4 位小數並加千分位 */
-  function decimal(total, unit) {
-    const [int, frac] = (Math.round(total * 10000 / unit) / 10000).toFixed(4).split('.');
+  function decimal(value) {
+    const [int, frac] = (Math.round(value * 10000) / 10000).toFixed(4).split('.');
     const f = frac.replace(/0+$/, '');
     return comma(int) + (f ? '.' + f : '');
   }
-  function breakdown(total) {
+  /* 統計清單；actual 有值時（兩個完整日期的間隔）年、月各多一行依實際長度計算的結果。
+     total 為負時各行前面加「−」，括號內仍顯示大小。 */
+  function breakdown(total, actual) {
+    const sign = total < 0 ? '−' : '';
+    total = Math.abs(total);
     const days = Math.floor(total / 86400), hours = Math.floor(total / 3600), minutes = Math.floor(total / 60);
     const h = hours % 24, mi = minutes % 60, s = total % 60;
-    return [
-      `${decimal(total, 365 * 86400)} 年（年以 365 天計算）`,
-      `${decimal(total, 30 * 86400)} 個月（月以 30 天計算）`,
-      `${decimal(total, 86400)} 天（${comma(days)} 天又 ${h} 小時 ${mi} 分 ${s} 秒）`,
-      `${decimal(total, 3600)} 小時（${comma(hours)} 小時 ${mi} 分 ${s} 秒）`,
-      `${decimal(total, 60)} 分鐘（${comma(minutes)} 分 ${s} 秒）`,
-      `${comma(total)} 秒鐘`
+    const lines = [
+      `${sign}${decimal(total / (365 * 86400))} 年（年以 365 天計算）`
     ];
-  }
-  /* 兩段時間相加或相減（年以 365 天、月以 30 天換算，與間隔頁的換算一致）；結果為負時 neg=true */
-  const DUR_SECONDS = { y: 365 * 86400, mo: 30 * 86400, d: 86400, h: 3600, mi: 60, s: 1 };
-  const durTotal = x => Object.keys(DUR_SECONDS).reduce((t, k) => t + (Number(x[k]) || 0) * DUR_SECONDS[k], 0);
-  function combine(a, b, sign) {
-    let t = durTotal(a) + sign * durTotal(b);
-    const neg = t < 0; t = Math.abs(t);
-    const out = { neg };
-    for (const k of ['y', 'mo', 'd', 'h', 'mi', 's']) { out[k] = Math.floor(t / DUR_SECONDS[k]); t -= out[k] * DUR_SECONDS[k]; }
-    return out;
+    if (actual) lines.push(`${sign}${decimal(actual.actualYears)} 年（實際，依日期計算）`);
+    lines.push(`${sign}${decimal(total / (30 * 86400))} 個月（月以 30 天計算）`);
+    if (actual) lines.push(`${sign}${decimal(actual.actualMonths)} 個月（實際，依日期計算）`);
+    lines.push(
+      `${sign}${decimal(total / 86400)} 天（${comma(days)} 天又 ${h} 小時 ${mi} 分 ${s} 秒）`,
+      `${sign}${decimal(total / 3600)} 小時（${comma(hours)} 小時 ${mi} 分 ${s} 秒）`,
+      `${sign}${decimal(total / 60)} 分鐘（${comma(minutes)} 分 ${s} 秒）`,
+      `${sign}${comma(total)} 秒鐘`
+    );
+    return lines;
   }
   const weekday = p => '星期' + '日一二三四五六'[new Date(toMs(p)).getUTCDay()];
   const dateText = p => `${pad(p.y, 4)}-${pad(p.mo)}-${pad(p.d)}`;
   const timeText = p => `${pad(p.h)}:${pad(p.mi)}:${pad(p.s)}`;
 
-  const api = { toMs, daysInMonth, shift, diff, breakdown, combine, weekday, dateText, timeText };
+  const api = { toMs, daysInMonth, shift, diff, combine, breakdown, weekday, dateText, timeText };
   if (typeof module !== 'undefined') module.exports = api; else root.Dates = api;
 })(this);
 </script>
-<script>/* 農曆（1900～2099）：內建對照表，超出範圍時改用 WebView 內建的 Intl。
+<script>
+/* 農曆（1900～2099）：內建對照表，超出範圍時改用 WebView 內建的 Intl。
    表格由 tools/make_lunar_table.py 產生。每年 [正月初一距 1/1 的天數, 閏月（0＝無）, 各月大小月位元（1＝30 天，依序含閏月）] */
 (function (root) {
   'use strict';
@@ -772,7 +803,8 @@ header{display:flex;align-items:center;justify-content:center;gap:6px}
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Lunar = api;
 })(this);
 </script>
-<script>/* 倒數日：日期、民國、農曆、天數與進度條計算（日期字串一律為 YYYY-MM-DD） */
+<script>
+/* 倒數日：日期、民國、農曆、天數與進度條計算（日期字串一律為 YYYY-MM-DD） */
 (function (root) {
   'use strict';
   const D = typeof module !== 'undefined' && module.exports ? require('./date.js') : root.Dates;
@@ -819,7 +851,8 @@ header{display:flex;align-items:center;justify-content:center;gap:6px}
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Events = api;
 })(this);
 </script>
-<script>(function () {
+<script>
+(function () {
   'use strict';
   const $ = s => document.querySelector(s);
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -835,6 +868,9 @@ header{display:flex;align-items:center;justify-content:center;gap:6px}
     set(key, value) {
       const s = JSON.stringify(value);
       try { if (window.NativeStore) window.NativeStore.set(key, s); else localStorage.setItem(key, s); } catch (e) { /* 儲存失敗不影響使用 */ }
+    },
+    remove(key) {
+      try { if (window.NativeStore) window.NativeStore.set(key, null); else localStorage.removeItem(key); } catch (e) { /* 同上 */ }
     }
   };
 
@@ -887,6 +923,7 @@ header{display:flex;align-items:center;justify-content:center;gap:6px}
 
   /* Android 返回鍵：有彈出視窗時先關閉視窗 */
   window.handleBack = () => {
+    const bk = $('.bk-layer'); if (bk) { bk.remove(); return true; }
     if ($('#decMenu')) { closeDecimalMenu(); return true; }
     if (!$('#dialog').hidden) { $('#dialog').hidden = true; return true; }
     if (!$('#sheet').hidden) { closeSheet(); return true; }
@@ -1238,14 +1275,14 @@ header{display:flex;align-items:center;justify-content:center;gap:6px}
   const span = (from, to) => range(to - from + 1).map(v => v + from);
   const opened = now();
   const points = { base: Object.assign({}, opened), from: Object.assign({}, opened), to: Object.assign({}, opened) };
-  const zero = () => ({ y: 0, mo: 0, d: 0, h: 0, mi: 0, s: 0 });
-  const durs = { span: zero(), a: zero(), b: zero() };      // span：加減日期用；a、b：兩段時間加減用
-  let sign = 1, sign2 = 1;
+  const duration = { y: 0, mo: 0, d: 0, h: 0, mi: 0, s: 0 };
+  const spans = { spanA: { y: 0, mo: 0, d: 0, h: 0, mi: 0, s: 0 }, spanB: { y: 0, mo: 0, d: 0, h: 0, mi: 0, s: 0 } };
+  let sign = 1, spanSign = 1;
   const dateBoxes = [];
 
   /* 一排六格：上方標籤、下方可點的數值 */
-  function cells(id, labels, onTap) {
-    const grid = el('div', 'dgrid'); grid.id = 'row-' + id;
+  function cells(id, labels, onTap, full) {
+    const grid = el('div', 'dgrid' + (full ? ' full' : '')); grid.id = 'row-' + id;
     UNITS.forEach((unit, i) => {
       const cell = el('div', 'cell'), b = el('button', 'box');
       b.dataset.unit = unit; b.setAttribute('aria-label', labels[i]);
@@ -1279,16 +1316,15 @@ header{display:flex;align-items:center;justify-content:center;gap:6px}
   }
 
   /* 時間長度可能很大（例如 1000 天），用數字鍵輸入 */
-  function openNumber(button, unit, label, id = 'span') {
-    const duration = durs[id];
+  function openNumber(button, unit, label, target) {
     let text = '';
-    const body = el('div', 'numpad'), view = el('output', '', String(duration[unit])), keys = el('div', 'keys');
+    const body = el('div', 'numpad'), view = el('output', '', String(target[unit])), keys = el('div', 'keys');
     view.className = 'old';
     ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'].forEach(k => {
       if (!k) { keys.append(el('span')); return; }
       const key = el('button', '', k);
       key.onclick = () => {
-        if (k === '⌫') text = (view.className ? String(duration[unit]) : text).slice(0, -1);
+        if (k === '⌫') text = (view.className ? String(target[unit]) : text).slice(0, -1);
         else if (text.length < 7) text = text === '0' ? k : text + k;      // 第一個數字直接取代原值
         view.textContent = text || '0'; view.className = '';
       };
@@ -1297,8 +1333,8 @@ header{display:flex;align-items:center;justify-content:center;gap:6px}
     body.append(view, keys);
     button.classList.add('editing');
     onSheetClose = () => button.classList.remove('editing');
-    openSheet(label, '清除', () => { duration[unit] = 0; renderDate(); closeSheet(); }, '完成', () => {
-      if (!view.className) duration[unit] = Number(text);
+    openSheet(label, '清除', () => { target[unit] = 0; renderDate(); closeSheet(); }, '完成', () => {
+      if (!view.className) target[unit] = Number(text);
       renderDate(); closeSheet();
     }, body);
   }
@@ -1312,44 +1348,56 @@ header{display:flex;align-items:center;justify-content:center;gap:6px}
     toggle.append(b);
   });
   addCard.id = 'card-shift';
-  addCard.append(el('h2', '', '加減一段時間'), pointRow('base'), baseText, toggle, cells('span', SPAN_LABELS, openNumber), shifted);
-
-  /* 兩段時間相加 / 相減 */
-  const durCard = el('div', 'card dcard'), durOut = el('output', 'answerline'), toggle2 = el('div', 'tabs toggle');
-  [['加', 1], ['減', -1]].forEach(([name, value]) => {
-    const b = el('button', '', name); b.dataset.dsign = value;
-    b.onclick = () => { sign2 = value; renderDate(); };
-    toggle2.append(b);
-  });
-  durCard.id = 'card-dur';
-  durCard.append(el('h2', '', '兩段時間加減'), cells('a', SPAN_LABELS, (b, u, l) => openNumber(b, u, l, 'a')), toggle2,
-    cells('b', SPAN_LABELS, (b, u, l) => openNumber(b, u, l, 'b')), durOut);
+  addCard.append(el('h2', '', '加減一段時間'), pointRow('base'), baseText, toggle,
+    cells('span', SPAN_LABELS, (b, unit, label) => openNumber(b, unit, label, duration)), shifted);
 
   const gap = el('output', 'answerline'), note = el('p', 'note', '第二個時間早於第一個時間'), totals = el('ul', 'totals');
   gapCard.id = 'card-gap';
   gapCard.append(el('h2', '', '兩個時間間隔'), pointRow('from'), pointRow('to'), gap, note, totals);
-  $('#datePage').append(addCard, gapCard, durCard);
+
+  /* 兩個時間間隔加減：兩排時間長度，中間切換加／減，結果在最下方 */
+  const spanCard = el('div', 'card dcard');
+  const spanToggle = el('div', 'tabs toggle');
+  [['加', 1], ['減', -1]].forEach(([name, value]) => {
+    const b = el('button', '', name); b.dataset.spanSign = value;
+    b.onclick = () => { spanSign = value; renderDate(); };
+    spanToggle.append(b);
+  });
+  const spanAnswer = el('output', 'answerline'), spanTotals = el('ul', 'totals');
+  const spanRow = id => cells(id, SPAN_LABELS, (b, unit, label) => openNumber(b, unit, label, spans[id]), true);
+  const spanClear = el('button', 'card-clear', '清除');
+  spanClear.onclick = () => {
+    UNITS.forEach(u => { spans.spanA[u] = 0; spans.spanB[u] = 0; });
+    spanSign = 1; renderDate();
+  };
+  spanCard.id = 'card-spans';
+  spanCard.append(el('h2', '', '兩個時間間隔2'), spanClear, spanRow('spanA'), spanToggle, spanRow('spanB'), spanAnswer, spanTotals,
+    el('p', 'subnote', '換算：1 年＝12 個月、1 個月＝30 天、1 天＝24 小時'));
+  $('#datePage').append(addCard, gapCard, spanCard);
 
   function renderDate() {
     dateBoxes.forEach(({ b, id, unit }) => {
-      b.textContent = durs[id] ? durs[id][unit] : points[id][unit];
+      b.textContent = id === 'span' ? duration[unit] : spans[id] ? spans[id][unit] : points[id][unit];
       b.classList.toggle('long', b.textContent.length > 4);
     });
     const base = points.base;
     baseText.textContent = [Dates.dateText(base), Dates.timeText(base), Dates.weekday(base)].join('　');
     [...toggle.children].forEach(b => b.classList.toggle('on', Number(b.dataset.sign) === sign));
-    const r = Dates.shift(base, durs.span, sign);
+    const r = Dates.shift(base, duration, sign);
     shifted.textContent = r ? `${Dates.dateText(r)} ${Dates.timeText(r)} ${Dates.weekday(r)}` : '超出可計算範圍';
-
-    [...toggle2.children].forEach(b => b.classList.toggle('on', Number(b.dataset.dsign) === sign2));
-    const c = Dates.combine(durs.a, durs.b, sign2);
-    durOut.textContent = `${c.neg ? '−' : ''}${c.y} 年 ${c.mo} 個月 ${c.d} 天 ${c.h} 小時 ${c.mi} 分 ${c.s} 秒`;
 
     const g = Dates.diff(points.from, points.to);
     gap.textContent = `${g.y} 年 ${g.mo} 個月 ${g.d} 天 ${g.h} 小時 ${g.mi} 分 ${g.s} 秒`;
     note.hidden = !g.reversed;
     totals.textContent = '';
-    totals.append(...Dates.breakdown(g.total).map(line => el('li', '', line)));
+    totals.append(...Dates.breakdown(g.total, g).map(line => el('li', '', line)));
+
+    [...spanToggle.children].forEach(b => b.classList.toggle('on', Number(b.dataset.spanSign) === spanSign));
+    const c = Dates.combine(spans.spanA, spans.spanB, spanSign);
+    const num = v => v.toLocaleString('en-US');
+    spanAnswer.textContent = `${c.negative ? '−' : ''}${num(c.y)} 年 ${c.mo} 個月 ${c.d} 天 ${c.h} 小時 ${c.mi} 分 ${c.s} 秒`;
+    spanTotals.textContent = '';
+    spanTotals.append(...Dates.breakdown(c.total).map(line => el('li', '', line)));
   }
   renderDate();
 
@@ -1569,122 +1617,118 @@ header{display:flex;align-items:center;justify-content:center;gap:6px}
   setInterval(tick, 30000);
   document.addEventListener('visibilitychange', tick);
 
+  /* ---------- 備份與還原（Android / iPhone 共用） ---------- */
+  (function () {
+    const APP = 'calcpunch-backup';
+    const KEYS = ['calc', 'history', 'events', 'punch.out', 'punch.in'];
+    const KEEP = k => KEYS.includes(k) || k.startsWith('punch.');
+    function collect() {
+      const data = {};
+      KEYS.forEach(k => { const v = store.get(k, null); if (v !== null) data[k] = JSON.stringify(v); });
+      return { app: APP, version: 1, exported: new Date().toISOString(), data };
+    }
+    const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()); };
+    const count = (data, k) => { try { const v = JSON.parse(data[k]); return Array.isArray(v) ? v.length : 0; } catch (e) { return 0; } };
+    /* 解析並檢查備份內容；回傳 {data} 或 {error}（格式與舊版 PWA 備份相同，可互相還原） */
+    function parse(text) {
+      let o;
+      try { o = JSON.parse(text.trim()); } catch (e) { return { error: '內容不是有效的備份（格式錯誤）' }; }
+      if (!o || o.app !== APP || typeof o.data !== 'object' || o.data === null) return { error: '這不是本 App 的備份檔' };
+      const data = {};
+      for (const k of Object.keys(o.data)) {
+        if (!KEEP(k) || typeof o.data[k] !== 'string') continue;
+        try { JSON.parse(o.data[k]); } catch (e) { return { error: '備份內容已損毀' }; }
+        data[k] = o.data[k];
+      }
+      if (!Object.keys(data).length) return { error: '備份裡沒有可還原的資料' };
+      return { data };
+    }
+    let layer;
+    function close() { if (layer) { layer.remove(); layer = null; } }
+    function open() {
+      close();
+      layer = el('div', 'bk-layer');
+      const box = el('div', 'bk-box'); layer.append(box);
+      layer.addEventListener('click', e => { if (e.target === layer) close(); });
+      document.body.append(layer);
+      main(box);
+    }
+    function head(box, title) {
+      box.textContent = '';
+      const bar = el('div', 'bk-bar'); bar.append(el('b', '', title));
+      const x = el('button', 'bk-x', '關閉'); x.onclick = close; bar.append(x); box.append(bar);
+    }
+    function main(box) {
+      head(box, '備份與還原');
+      const out = el('section'); out.append(el('h3', '', '匯出備份'));
+      out.append(el('p', '', '包含計算機、歷史紀錄、刷卡設定與倒數日。建議定期備份，並傳到 LINE 或雲端保存。'));
+      const msg = el('p', 'bk-msg');
+      const share = el('button', 'bk-btn dark', '分享 / 儲存成檔案');
+      share.onclick = async () => {
+        const text = JSON.stringify(collect()), name = 'calcpunch-backup-' + stamp() + '.json';
+        if (window.NativeStore && window.NativeStore.share) {          // Android：系統分享選單
+          window.NativeStore.share(text); msg.textContent = '已開啟分享選單'; return;
+        }
+        try {
+          const file = new File([text], name, { type: 'application/json' });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: '計算機備份' }); msg.textContent = '已開啟分享選單'; return; }
+        } catch (e) { if (e && e.name === 'AbortError') return; }
+        try {                                   // 不支援分享檔案時：下載
+          const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+          const a = el('a'); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 4000); msg.textContent = '已下載 ' + name;
+        } catch (e) { msg.textContent = '無法儲存檔案，請改用「複製文字」'; }
+      };
+      const copy = el('button', 'bk-btn', '複製成文字');
+      copy.onclick = async () => {
+        const text = JSON.stringify(collect());
+        try { await navigator.clipboard.writeText(text); msg.textContent = '已複製，可貼到備忘錄或 LINE 保存'; }
+        catch (e) {
+          const ta = el('textarea', 'bk-text'); ta.value = text; ta.readOnly = true; out.append(ta); ta.focus(); ta.select();
+          msg.textContent = '請長按上方文字，選「全選」後拷貝';
+        }
+      };
+      out.append(share, copy, msg);
+
+      const inn = el('section'); inn.append(el('h3', '', '匯入還原'));
+      inn.append(el('p', '', '還原會取代目前所有資料。'));
+      const msg2 = el('p', 'bk-msg err');
+      const file = el('input'); file.type = 'file'; file.accept = '.json,application/json,text/plain'; file.hidden = true;
+      const pick = el('button', 'bk-btn dark', '選擇備份檔');
+      pick.onclick = () => file.click();
+      file.onchange = async () => { const f = file.files[0]; if (!f) return; try { review(box, await f.text()); } catch (e) { msg2.textContent = '無法讀取檔案'; } };
+      const ta = el('textarea', 'bk-text'); ta.placeholder = '或把備份文字貼在這裡';
+      const paste = el('button', 'bk-btn', '用貼上的文字還原');
+      paste.onclick = () => { if (!ta.value.trim()) { msg2.textContent = '請先貼上備份文字'; return; } review(box, ta.value); };
+      inn.append(pick, file, ta, paste, msg2);
+      box.append(out, inn);
+    }
+    function review(box, text) {
+      const r = parse(text);
+      if (r.error) { main(box); box.querySelector('.bk-msg.err').textContent = r.error; return; }
+      head(box, '確定還原？');
+      const p = el('p', '', '備份內含：倒數日 ' + count(r.data, 'events') + ' 筆、歷史紀錄 ' + count(r.data, 'history') + ' 筆。還原後會取代目前所有資料，無法復原。');
+      const ok = el('button', 'bk-btn danger', '還原');
+      ok.onclick = () => {
+        KEYS.forEach(k => store.remove(k));
+        Object.keys(r.data).forEach(k => store.set(k, JSON.parse(r.data[k])));
+        location.reload();
+      };
+      const no = el('button', 'bk-btn', '取消'); no.onclick = () => main(box);
+      box.append(p, ok, no);
+    }
+    /* 標題列右側的備份按鈕（圖示＋文字，比較好找） */
+    const btn = el('button', 'bk-open'); btn.setAttribute('aria-label', '備份與還原');
+    btn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 4v10M8 10l4 4 4-4M5 15v4h14v-4"/></svg>';
+    btn.append(document.createTextNode('備份'));
+    btn.onclick = open; document.querySelector('header').append(btn);
+    window.__backup = { collect, parse };
+  })();
+
   pager.scrollLeft = 0;          // 開啟 App 預設為計算機
   renderCalc();
 })();
 </script>
-<script>/* 僅 PWA 版使用：資料備份（匯出）與還原（匯入）。不影響 Android 版。 */
-(function () {
-  'use strict';
-  const APP = 'calcpunch-backup', KEEP = k => ['calc', 'events', 'history'].includes(k) || k.startsWith('punch.');
-  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
-
-  function collect() {
-    const data = {};
-    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (KEEP(k)) data[k] = localStorage.getItem(k); }
-    return { app: APP, version: 1, exported: new Date().toISOString(), data };
-  }
-  const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()); };
-  const count = (data, k) => { try { const v = JSON.parse(data[k]); return Array.isArray(v) ? v.length : 0; } catch (e) { return 0; } };
-
-  /* 解析並檢查備份內容；回傳 {data} 或 {error} */
-  function parse(text) {
-    let o;
-    try { o = JSON.parse(text.trim()); } catch (e) { return { error: '內容不是有效的備份（格式錯誤）' }; }
-    if (!o || o.app !== APP || typeof o.data !== 'object' || o.data === null) return { error: '這不是本 App 的備份檔' };
-    const data = {};
-    for (const k of Object.keys(o.data)) {
-      if (!KEEP(k) || typeof o.data[k] !== 'string') continue;
-      try { JSON.parse(o.data[k]); } catch (e) { return { error: '備份內容已損毀' }; }
-      data[k] = o.data[k];
-    }
-    if (!Object.keys(data).length) return { error: '備份裡沒有可還原的資料' };
-    return { data };
-  }
-
-  let layer;
-  function close() { if (layer) { layer.remove(); layer = null; } }
-  function open() {
-    close();
-    layer = el('div', 'bk-layer');
-    const box = el('div', 'bk-box'); layer.append(box);
-    layer.addEventListener('click', e => { if (e.target === layer) close(); });
-    document.body.append(layer);
-    main(box);
-  }
-  function head(box, title) {
-    box.textContent = '';
-    const bar = el('div', 'bk-bar'); bar.append(el('b', '', title));
-    const x = el('button', 'bk-x', '關閉'); x.onclick = close; bar.append(x); box.append(bar);
-  }
-  function main(box) {
-    head(box, '備份與還原');
-    const out = el('section'); out.append(el('h3', '', '匯出備份'));
-    out.append(el('p', '', '包含計算機、歷史紀錄、刷卡設定與倒數日。建議定期備份，並傳到 LINE 或雲端保存。'));
-    const msg = el('p', 'bk-msg');
-    const share = el('button', 'bk-btn dark', '分享 / 儲存成檔案');
-    share.onclick = async () => {
-      const text = JSON.stringify(collect()), name = 'calcpunch-backup-' + stamp() + '.json';
-      try {
-        const file = new File([text], name, { type: 'application/json' });
-        if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: '計算機備份' }); msg.textContent = '已開啟分享選單'; return; }
-      } catch (e) { if (e && e.name === 'AbortError') return; }
-      try {                                   // 不支援分享檔案時：下載
-        const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-        const a = el('a'); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 4000); msg.textContent = '已下載 ' + name;
-      } catch (e) { msg.textContent = '無法儲存檔案，請改用「複製文字」'; }
-    };
-    const copy = el('button', 'bk-btn', '複製成文字');
-    copy.onclick = async () => {
-      const text = JSON.stringify(collect());
-      try { await navigator.clipboard.writeText(text); msg.textContent = '已複製，可貼到備忘錄或 LINE 保存'; }
-      catch (e) {
-        const ta = el('textarea', 'bk-text'); ta.value = text; ta.readOnly = true; out.append(ta); ta.focus(); ta.select();
-        msg.textContent = '請長按上方文字，選「全選」後拷貝';
-      }
-    };
-    out.append(share, copy, msg);
-
-    const inn = el('section'); inn.append(el('h3', '', '匯入還原'));
-    inn.append(el('p', '', '還原會取代目前所有資料。'));
-    const msg2 = el('p', 'bk-msg err');
-    const file = el('input'); file.type = 'file'; file.accept = '.json,application/json,text/plain'; file.hidden = true;
-    const pick = el('button', 'bk-btn dark', '選擇備份檔');
-    pick.onclick = () => file.click();
-    file.onchange = async () => { const f = file.files[0]; if (!f) return; try { review(box, await f.text()); } catch (e) { msg2.textContent = '無法讀取檔案'; } };
-    const ta = el('textarea', 'bk-text'); ta.placeholder = '或把備份文字貼在這裡';
-    const paste = el('button', 'bk-btn', '用貼上的文字還原');
-    paste.onclick = () => { if (!ta.value.trim()) { msg2.textContent = '請先貼上備份文字'; return; } review(box, ta.value); };
-    inn.append(pick, file, ta, paste, msg2);
-    box.append(out, inn);
-  }
-  function review(box, text) {
-    const r = parse(text);
-    if (r.error) { main(box); box.querySelector('.bk-msg.err').textContent = r.error; return; }
-    head(box, '確定還原？');
-    const p = el('p', '', '備份內含：倒數日 ' + count(r.data, 'events') + ' 筆、歷史紀錄 ' + count(r.data, 'history') + ' 筆。還原後會取代目前所有資料，無法復原。');
-    const ok = el('button', 'bk-btn danger', '還原');
-    ok.onclick = () => {
-      try {
-        const old = []; for (let i = 0; i < localStorage.length; i++) if (KEEP(localStorage.key(i))) old.push(localStorage.key(i));
-        old.forEach(k => localStorage.removeItem(k));
-        Object.keys(r.data).forEach(k => localStorage.setItem(k, r.data[k]));
-      } catch (e) { alert('還原失敗：' + e.message); return; }
-      location.reload();
-    };
-    const no = el('button', 'bk-btn', '取消'); no.onclick = () => main(box);
-    box.append(p, ok, no);
-  }
-
-  /* 標題列右側的備份按鈕 */
-  const header = document.querySelector('header');
-  const btn = el('button', 'bk-open'); btn.setAttribute('aria-label', '備份與還原');
-  btn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 4v10M8 10l4 4 4-4M5 15v4h14v-4"/></svg>';
-  btn.onclick = open; header.append(btn);
-  window.__backup = { collect, parse };
-})();
-</script>
-<script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});</script>
 </body>
 </html>
