@@ -1372,7 +1372,7 @@ input,textarea{font-size:16px}
   };
   spanCard.id = 'card-spans';
   spanCard.append(el('h2', '', '兩個時間間隔2'), spanClear, spanRow('spanA'), spanToggle, spanRow('spanB'), spanAnswer, spanTotals,
-    el('p', 'subnote', '換算：1 年＝12 個月、1 個月＝30 天、1 天＝24 小時'));
+    el('p', 'subnote', '進位換算：1 年＝12 個月、1 個月＝30 天、1 天＝24 小時（1 年＝360 天）；統計的「年」以 365 天換算，基準不同'));
   $('#datePage').append(addCard, gapCard, spanCard);
 
   function renderDate() {
@@ -1729,6 +1729,6 @@ input,textarea{font-size:16px}
   renderCalc();
 })();
 </script>
-<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});</script>
+<script>if ('serviceWorker' in navigator) addEventListener('load', () => setTimeout(() => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {}), 800));</script>
 </body>
 </html>
