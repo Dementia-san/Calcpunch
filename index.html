@@ -99,6 +99,19 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke
 .keys button{height:clamp(40px,6.5vh,54px);background:var(--soft);border-radius:8px;font-size:22px}
 .keys button:active{background:var(--press)}
 
+/* 單位換算：左邊種類清單、右邊單位輸入欄 */
+#unitPage{display:flex}
+.ucats{flex:none;width:64px;display:flex;flex-direction:column;gap:2px;padding-top:6px;border-right:1px solid var(--line)}
+.ucat{text-align:left;font-size:16px;padding:10px 4px;border-radius:8px;white-space:nowrap}
+.ucat.on{color:var(--blue);font-weight:700}
+.ulist{flex:1;min-width:0;overflow-y:auto;padding:6px 0 10px 14px;display:flex;flex-direction:column}
+.urow{display:flex;align-items:center;gap:10px;padding:7px 0;min-width:0}
+.urow input{flex:0 1 150px;min-width:0;height:38px;border:0;border-bottom:1.5px solid var(--ink);border-radius:0;background:none;font:inherit;font-size:17px;font-variant-numeric:tabular-nums;padding:0 2px;outline:none}
+.urow input:focus{border-bottom-color:var(--blue)}
+.usign{flex:none;width:34px;height:34px;border:1px solid var(--line);border-radius:8px;font-size:16px}
+.usign:active{background:var(--soft)}
+.uname{flex:1;min-width:0;font-size:15px;overflow-wrap:anywhere}
+
 /* 倒數日 */
 #eventsPage{overflow-y:auto;display:flex;flex-direction:column}
 .evbar{position:sticky;top:0;z-index:1;background:#fff;flex:none;display:flex;justify-content:space-between;align-items:center;height:42px}
@@ -262,9 +275,10 @@ input,textarea{font-size:16px}
 <header>
   <nav class="tabs">
     <button data-page="0" class="on">計算機</button>
-    <button data-page="1">刷卡計算</button>
-    <button data-page="2">日期計算</button>
-    <button data-page="3">倒數日</button>
+    <button data-page="1">刷卡</button>
+    <button data-page="2">日期</button>
+    <button data-page="3">單位</button>
+    <button data-page="4">倒數日</button>
   </nav>
 </header>
 
@@ -292,6 +306,8 @@ input,textarea{font-size:16px}
   <section class="page" id="punchPage"></section>
 
   <section class="page" id="datePage"></section>
+
+  <section class="page" id="unitPage"></section>
 
   <section class="page" id="eventsPage"></section>
 </main>
@@ -852,6 +868,143 @@ input,textarea{font-size:16px}
 })(this);
 </script>
 <script>
+/* 單位換算：每類單位依小到大排，factor 為換算成該類基準單位的倍率 */
+(function (root) {
+  'use strict';
+  const U = (name, sym, f) => ({ name, sym, f });
+  const CATEGORIES = [
+    { id: 'area', name: '面積', units: [          // 基準：平方公尺
+      U('平方公分', 'cm²', 0.0001),
+      U('平方英吋', 'in²', 0.00064516),
+      U('平方英呎', 'ft²', 0.09290304),
+      U('平方公尺', 'm²', 1),
+      U('（台灣）坪', '', 400 / 121),
+      U('公畝', 'a', 100),
+      U('（中國）畝', 'mu', 2000 / 3),
+      U('（台灣）分', '', 293.4 * 400 / 121),
+      U('英畝', 'ac', 4046.8564224),
+      U('（台灣）甲', '', 2934 * 400 / 121),
+      U('公頃', 'ha', 10000),
+      U('（中國）頃', 'qing', 200000 / 3),
+      U('平方公里', 'km²', 1000000),
+    ] },
+    { id: 'length', name: '長度', units: [        // 基準：公尺
+      U('奈米', 'nm', 1e-9),
+      U('微米', 'μm', 1e-6),
+      U('密耳', 'mil', 0.0000254),
+      U('公釐', 'mm', 0.001),
+      U('公分', 'cm', 0.01),
+      U('英吋', 'in', 0.0254),
+      U('（台灣）台尺', '', 10 / 33),
+      U('英呎', 'ft', 0.3048),
+      U('（中國）市尺', '', 1 / 3),
+      U('碼', 'yd', 0.9144),
+      U('公尺', 'm', 1),
+      U('公里', 'km', 1000),
+      U('英里', 'mi', 1609.344),
+      U('海哩', 'NM', 1852),
+      U('天文單位', 'AU', 149597870700),
+      U('光年', 'ly', 9460730472580800),
+      U('秒差距', 'pc', 30856775814913673),
+    ] },
+    { id: 'temp', name: '溫度', units: [          // 基準：絕對溫度 K，換算含位移
+      U('攝氏', '°C', 1),
+      U('華氏', '°F', 1),
+      U('絕對溫度', 'K', 1),
+    ] },
+    { id: 'volume', name: '體積', units: [        // 基準：公升
+      U('毫升', 'ml', 0.001),
+      U('立方公分', 'cc', 0.001),
+      U('公勺', 'cL', 0.01),
+      U('立方英吋', 'in³', 0.016387064),
+      U('品脫（美制）', 'pt', 0.473176473),
+      U('品脫（英制）', 'pt', 0.56826125),
+      U('公升', 'l', 1),
+      U('加侖（美制）', 'gal', 3.785411784),
+      U('加侖（英制）', 'gal', 4.54609),
+      U('立方英呎', 'ft³', 28.316846592),
+      U('立方公尺', 'm³', 1000),
+    ] },
+    { id: 'weight', name: '重量', units: [        // 基準：公斤
+      U('毫克', 'mg', 0.000001),
+      U('公克', 'g', 0.001),
+      U('盎司', 'oz', 0.028349523125),
+      U('（台灣）台兩', '', 0.0375),
+      U('（中國）市兩', '', 0.05),
+      U('磅', 'lb', 0.45359237),
+      U('（中國）市斤', '', 0.5),
+      U('（台灣）台斤', '', 0.6),
+      U('公斤', 'kg', 1),
+      U('英石', 'st', 6.35029318),
+      U('公噸（美制）', 't', 907.18474),
+      U('短噸', 'tn', 907.18474),
+      U('公噸', 't', 1000),
+      U('公噸（英制）', 't', 1016.0469088),
+      U('長噸', 'lt', 1016.0469088),
+    ] },
+    { id: 'speed', name: '速率', units: [         // 基準：每秒公尺數
+      U('每小時英吋數', 'in/h', 0.0254 / 3600),
+      U('每小時英呎數', 'ft/h', 0.3048 / 3600),
+      U('每小時公尺數', 'm/h', 1 / 3600),
+      U('每秒英吋數', 'in/s', 0.0254),
+      U('每小時公里數', 'km/h', 1000 / 3600),
+      U('每秒英呎數', 'ft/s', 0.3048),
+      U('每小時英里數', 'mi/h', 1609.344 / 3600),
+      U('節', 'kn', 1852 / 3600),
+      U('每秒公尺數', 'm/s', 1),
+      U('每秒公里數', 'km/s', 1000),
+      U('每秒英里數', 'mi/s', 1609.344),
+    ] },
+    { id: 'data', name: '數據', units: [          // 基準：位元組
+      U('位元', 'bit', 0.125),
+      U('位元組', 'B', 1),
+      U('千位元組', 'KB', 1000),
+      U('Kibi 位元組', 'KiB', 1024),
+      U('百萬位元組', 'MB', 1000000),
+      U('Mebi 位元組', 'MiB', 1048576),
+      U('十億位元組', 'GB', 1000000000),
+      U('Gibi 位元組', 'GiB', 1073741824),
+      U('兆位元組', 'TB', 1000000000000),
+      U('Tebi 位元組', 'TiB', 1099511627776),
+    ] },
+  ];
+
+  function convert(cat, from, value, to) {
+    if (cat.id === 'temp') {
+      const k = from === 0 ? value + 273.15 : from === 1 ? (value - 32) * 5 / 9 + 273.15 : value;
+      return to === 0 ? k - 273.15 : to === 1 ? (k - 273.15) * 9 / 5 + 32 : k;
+    }
+    return value * cat.units[from].f / cat.units[to].f;
+  }
+
+  /* 輸入解析：可含千分位逗號、負號、小數與科學記號；不完整輸入（空、只有負號等）回 null */
+  function parse(text) {
+    const s = String(text).replace(/[,\s]/g, '');
+    if (!/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(s)) return null;
+    const v = Number(s);
+    return isFinite(v) ? v : null;
+  }
+
+  /* 顯示：10 位有效數字，整數部分加千分位；極大/極小用科學記號 */
+  function format(v) {
+    if (!isFinite(v)) return '';
+    if (v === 0) return '0';
+    const a = Math.abs(v);
+    if (a >= 1e15 || a < 1e-7) {
+      return v.toExponential(9).replace(/\.?0+e/, 'e').replace('e+', 'e');
+    }
+    let s = v.toPrecision(10);
+    if (s.includes('e')) s = Number(s).toFixed(20).replace(/0+$/, '').replace(/\.$/, '');
+    else if (s.includes('.')) s = s.replace(/0+$/, '').replace(/\.$/, '');
+    const [i, d] = s.split('.');
+    return i.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (d ? '.' + d : '');
+  }
+
+  const api = { CATEGORIES, convert, parse, format };
+  if (typeof module !== 'undefined') module.exports = api; else root.Units = api;
+})(this);
+</script>
+<script>
 (function () {
   'use strict';
   const $ = s => document.querySelector(s);
@@ -1400,6 +1553,61 @@ input,textarea{font-size:16px}
     spanTotals.append(...Dates.breakdown(c.total).map(line => el('li', '', line)));
   }
   renderDate();
+
+  /* ---------- 單位換算：左邊種類、右邊單位，任一欄輸入即時換算其他欄 ---------- */
+  const unitPage = $('#unitPage');
+  const unitCats = el('nav', 'ucats'), unitList = el('div', 'ulist');
+  unitPage.append(unitCats, unitList);
+  let unitCat = null;                       // 初始未選種類，右邊空白
+  const unitState = {};                     // 各種類記住這次開啟輸入的值，切換種類不消失
+  Units.CATEGORIES.forEach(cat => {
+    const b = el('button', 'ucat', cat.name); b.dataset.cat = cat.id;
+    b.onclick = () => { unitCat = cat; renderUnits(); };
+    unitCats.append(b);
+  });
+  function renderUnits() {
+    [...unitCats.children].forEach(b => b.classList.toggle('on', !!unitCat && b.dataset.cat === unitCat.id));
+    unitList.textContent = '';
+    if (!unitCat) return;
+    const cat = unitCat;
+    const inputs = cat.units.map((u, i) => {
+      const row = el('div', 'urow');
+      const input = document.createElement('input');
+      input.type = 'text'; input.inputMode = 'decimal';
+      input.autocomplete = 'off'; input.spellcheck = false;
+      input.dataset.unit = i; input.setAttribute('aria-label', u.name);
+      const apply = () => {
+        const v = Units.parse(input.value);
+        if (v === null) {
+          if (!input.value.trim() || input.value.trim() === '-') {
+            inputs.forEach((o, j) => { if (j !== i) o.value = ''; });
+            delete unitState[cat.id];
+          }
+          return;
+        }
+        unitState[cat.id] = { from: i, text: input.value };
+        inputs.forEach((o, j) => { if (j !== i) o.value = Units.format(Units.convert(cat, i, v, j)); });
+      };
+      input.addEventListener('input', apply);
+      input.addEventListener('focus', () => { input.select(); setTimeout(() => row.scrollIntoView({ block: 'nearest' }), 300); });
+      row.append(input);
+      if (cat.id === 'temp') {              // iPhone 數字鍵盤沒有負號，溫度列加 ± 切換
+        const sign = el('button', 'usign', '±');
+        sign.setAttribute('aria-label', '切換正負號');
+        sign.onclick = () => {
+          input.value = input.value.trim().startsWith('-') ? input.value.trim().slice(1) : '-' + input.value.trim();
+          apply(); input.focus();
+        };
+        row.append(sign);
+      }
+      row.append(el('span', 'uname', u.name + (u.sym ? ' (' + u.sym + ')' : '')));
+      unitList.append(row);
+      return input;
+    });
+    const st = unitState[cat.id];
+    if (st) { inputs[st.from].value = st.text; inputs[st.from].dispatchEvent(new Event('input')); }
+  }
+  renderUnits();
 
   /* ---------- 倒數日 ---------- */
   const todayText = () => { const t = new Date(); return String(t.getFullYear()).padStart(4, '0') + '-' + pad2(t.getMonth() + 1) + '-' + pad2(t.getDate()); };
